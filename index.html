@@ -119,20 +119,27 @@
  #musicBtn.muted::after{content:''; position:absolute; width:26px; height:2px; border-radius:2px;
  background:var(--gold2); transform:rotate(-45deg); opacity:.9;}
  #musicBtn{position:fixed;}
- #shareIcon{pointer-events:auto; position:fixed; right:16px; bottom:170px;
- width:46px; height:46px; border-radius:50%;
- background:rgba(13,22,44,.7); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
- border:1px solid var(--line); color:var(--gold2);
- cursor:pointer; z-index:60; display:flex; align-items:center; justify-content:center;
- box-shadow:0 4px 20px rgba(0,0,0,.35); transition:opacity .2s, border-color .2s;}
- #shareIcon:hover{border-color:var(--gold); box-shadow:0 4px 24px rgba(245,199,106,.25);}
- #shareIcon svg{width:20px; height:20px;}
- #sharePill{pointer-events:auto; position:fixed; left:50%; bottom:66px; transform:translateX(-50%);
- opacity:0; visibility:hidden; transition:opacity .35s, visibility .35s;
- background:linear-gradient(180deg,#ffe2a0,#e0a83f); color:#241a05; border:0;
- border-radius:999px; padding:9px 18px; font-weight:bold; font-size:14px; cursor:pointer;
- z-index:35; box-shadow:0 4px 18px rgba(224,168,63,.35);}
- #sharePill.show{opacity:1; visibility:visible;}
+  /* поделиться небом */
+  #shareBtn{pointer-events:auto; position:fixed; right:72px; bottom:116px;
+        width:46px; height:46px; border-radius:50%;
+        background:rgba(13,22,44,.7); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+        border:1px solid var(--line); color:var(--gold2); cursor:pointer; z-index:60;
+        display:flex; align-items:center; justify-content:center;
+        box-shadow:0 4px 20px rgba(0,0,0,.35); transition:border-color .2s, box-shadow .2s;}
+  #shareBtn:hover{border-color:var(--gold); box-shadow:0 4px 24px rgba(245,199,106,.25);}
+  #shareBtn svg{width:20px; height:20px;}
+  #sharePill{position:fixed; left:50%; bottom:72px; transform:translateX(-50%) translateY(12px);
+        background:linear-gradient(180deg,#ffe2a0,#e0a83f); color:#241a05; border:0; border-radius:999px;
+        padding:11px 22px; font-weight:bold; font-size:15px; cursor:pointer; z-index:55;
+        box-shadow:0 6px 24px rgba(224,168,63,.4); opacity:0; pointer-events:none;
+        transition:opacity .3s ease, transform .3s ease; white-space:nowrap;}
+  #sharePill.show{opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto;}
+  #copyToast{position:fixed; left:50%; bottom:72px; transform:translateX(-50%);
+        background:var(--panel); border:1px solid var(--line); color:#ffe9b8; border-radius:999px;
+        padding:10px 18px; font-size:14px; z-index:70; opacity:0; pointer-events:none;
+        transition:opacity .3s; white-space:nowrap; box-shadow:0 8px 30px rgba(0,0,0,.45);}
+  #copyToast.show{opacity:1;}
+
  #garland{position:fixed; left:0; right:0; bottom:0; height:56px; pointer-events:none; z-index:2; overflow:hidden;}
  #garland svg{position:absolute; top:0; left:0;}
  #garland .bulb{position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0);
@@ -176,11 +183,13 @@
   <footer>Клуб адаптивного футбола «Комета» by АНСО «ДФК „Чемпионика-Ростов“»</footer>
 </div>
 
+<button id="shareBtn" type="button" class="shareBtn" aria-label="Поделиться небом"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+
 <button id="musicBtn" type="button" aria-label="Включить музыку"><span class="note">&#9835;</span></button>
 <audio id="bgm" src="kometa-music.mp3" loop preload="auto"></audio>
 
-<button id="shareIcon" type="button" class="shareBtn" aria-label="Поделиться небом"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/></svg></button>
 <button id="sharePill" type="button" class="shareBtn">Поделиться небом ✨</button>
+<div id="copyToast" role="status"></div>
 
 <div id="panel" role="dialog" aria-label="Пожелание на общее небо">
   <label for="wishText">Твоё пожелание (до 80 знаков)</label>
@@ -566,39 +575,6 @@
     showHint(hints[hintIdx]);
   }
   hintTimer = setInterval(cycleHint, 5000);
-
-  /* поделиться небом */
-  var SHARE_TEXT = 'Загадай желание на новогоднем небе «Кометы» \u{1F31F}';
-  var shareTimer = null;
-  function offerShare(){
-    var p = document.getElementById('sharePill');
-    p.classList.add('show');
-    if (shareTimer) clearTimeout(shareTimer);
-    shareTimer = setTimeout(function(){ p.classList.remove('show'); }, 12000);
-  }
-  function shareFallback(full){
-    var ta = document.createElement('textarea');
-    ta.value = full; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try{ document.execCommand('copy'); showHint('Ссылка скопирована — отправьте её друзьям ✨'); }
-    catch(e){ showHint('Скопируйте ссылку из адресной строки ✨'); }
-    document.body.removeChild(ta);
-  }
-  function shareSky(){
-    var url = location.href.split('#')[0];
-    if (navigator.share){
-      navigator.share({title:'Новогодняя комета желаний', text:SHARE_TEXT, url:url}).catch(function(){});
-    } else if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(SHARE_TEXT + ' ' + url).then(function(){
-        showHint('Ссылка скопирована — отправьте её друзьям ✨');
-      }, function(){ shareFallback(SHARE_TEXT + ' ' + url); });
-    } else { shareFallback(SHARE_TEXT + ' ' + url); }
-  }
-  document.getElementById('shareIcon').addEventListener('click', shareSky);
-  document.getElementById('sharePill').addEventListener('click', function(){
-    shareSky();
-    document.getElementById('sharePill').classList.remove('show');
-  });
   function openForm(x, y){
     pending = {x:x, y:y};
     document.getElementById('err').textContent = '';
@@ -643,8 +619,39 @@
     panel.classList.remove('open');
     showHint('Комета унесла твоё желание в 2027 ✨ Коснись звезды, чтобы прочитать.');
     hintHold = Date.now() + 12000;
-    offerShare();
+    var pill = document.getElementById('sharePill');
+    pill.classList.add('show');
+    clearTimeout(pillTimer);
+    pillTimer = setTimeout(function(){ pill.classList.remove('show'); }, 12000);
   });
+
+
+  /* поделиться небом */
+  var pillTimer = null, toastTimer = null;
+  function shareUrl(){ return location.origin + location.pathname; }
+  function copyFallback(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  function showCopyToast(){
+    var t = document.getElementById('copyToast');
+    t.textContent = 'Ссылка скопирована — отправьте её друзьям ✨';
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3200);
+  }
+  function doShare(){
+    var data = {title:'Новогодняя комета желаний', text:'Загадай желание на Новогодней комете — небо желаний от фонда «Комета» 🌟', url:shareUrl()};
+    if (navigator.share){ navigator.share(data).catch(function(){}); }
+    else if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(shareUrl()).then(showCopyToast, function(){ copyFallback(shareUrl()); showCopyToast(); });
+    } else { copyFallback(shareUrl()); showCopyToast(); }
+  }
+  document.getElementById('shareBtn').addEventListener('click', doShare);
+  document.getElementById('sharePill').addEventListener('click', doShare);
 
   /* клики по небу: комета или подсказка */
   var downAt = null;
