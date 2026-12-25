@@ -67,9 +67,6 @@
   }
   .star:hover{transform:scale(1.35);}
   .star.fly{opacity:0;}
-  @media (max-width: 640px){
-    .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
-  }
   .tip{position:absolute; left:50%; transform:translate(-50%,-115%); max-width:min(250px, calc(100vw - 28px)); background:var(--panel);
        -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
        border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-size:15px; line-height:1.35;
@@ -80,9 +77,9 @@
   .tip .who{display:block; margin-top:4px; font-size:13px; color:var(--gold);}
 
   /* панорама звёзд: слой, который можно приблизить и перетащить */
-  #starfield{position:absolute; inset:0; pointer-events:none; touch-action:none;
-    transform-origin:50% 50%; transition:transform .35s ease; will-change:transform;}
-  /* форма пожелания */
+  #starfield{position:absolute; inset:0; pointer-events:none;
+    transform-origin:0 0; will-change:transform;}
+    /* форма пожелания */
   #panel{pointer-events:auto; position:fixed; left:50%; bottom:18px; transform:translateX(-50%) translateY(140%);
          width:min(520px, calc(100% - 24px)); background:var(--panel);
          -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
@@ -129,6 +126,14 @@
   @keyframes twinkle{0%,100%{opacity:.5; box-shadow:0 0 4px 1px currentColor;} 50%{opacity:1; box-shadow:0 0 13px 4px currentColor;}}
   footer{pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.8); padding:0 20px 62px;}
   footer b{color:var(--gold2);}
+  @media (max-width: 640px){
+    header{padding:10px 16px 0;}
+    .emblem-wrap{width:64px; height:64px; margin-bottom:4px;}
+    h1{font-size:clamp(24px,6.2vw,32px);}
+    .sub{font-size:14px; margin-top:5px;}
+    #counter{font-size:12px; margin-top:7px; padding:5px 12px;}
+    .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
+  }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important; animation:none !important;}
   }
@@ -193,8 +198,12 @@
   var comet = {t:-0.15, slow:false};
   function cometPos(tt){
     var t = (tt === undefined) ? comet.t : tt;
-    var x = t * (W + 400) - 200;
-    var y = H*0.34 + Math.sin(t*6.28)*H*0.06 + t*H*0.06;
+    var z = safeZone();
+    var span = Math.max(140, z.topMax - z.topMin);
+    var lane = z.topMin + span*0.28;
+    var amp = Math.min(38, span*0.09);
+    var x = t*(W + 400) - 200;
+    var y = lane + Math.sin(t*6.283)*amp + t*span*0.14;
     return {x:x, y:y};
   }
   function cometVisible(){ return comet.t > -0.1 && comet.t < 1.1; }
@@ -224,95 +233,88 @@
 
   var sky = document.getElementById('starfield');
 
-  /* --- панорама звёзд: жесты пальцами (щипок — масштаб, палец — перетаскивание) --- */
-  var zscale = 1, ztx = 0, zty = 0, lastPinch = 0;
-  function applyZoom(){
-    sky.style.transform = 'translate(' + ztx.toFixed(1) + 'px,' + zty.toFixed(1) + 'px) scale(' + zscale.toFixed(3) + ')';
+  /* --- панорама неба: щипок и перетаскивание пальцами ---
+   Двигается весь небосвод: звёзды-пожелания, мерцающая пыль и снежинки.
+   На десктопе жестов нет — там всё остаётся как было. */
+  var view = {s:1, tx:0, ty:0}, viewAnim = null;
+  function applyView(){
+    starfield.style.transform = 'translate(' + view.tx.toFixed(1) + 'px,' + view.ty.toFixed(1) + 'px) scale(' + view.s.toFixed(4) + ')';
   }
-  function clampT(){
-    zscale = Math.max(1, Math.min(2.2, zscale));
-    var maxX = W*(zscale-1)/2, maxY = H*(zscale-1)/2;
-    ztx = Math.max(-maxX, Math.min(maxX, ztx));
-    zty = Math.max(-maxY, Math.min(maxY, zty));
-    if (zscale <= 1.001){ zscale = 1; ztx = 0; zty = 0; }
+  function clampView(){
+    view.s = Math.max(1, Math.min(2.2, view.s));
+    var mx = W*(view.s-1), my = H*(view.s-1);
+    view.tx = Math.max(-mx, Math.min(0, view.tx));
+    view.ty = Math.max(-my, Math.min(0, view.ty));
   }
-  function hideTips(){
-    document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
+  function stopAnim(){
+    if (viewAnim){ cancelAnimationFrame(viewAnim); viewAnim = null; starfield.style.transition = ''; }
   }
-  var pointers = new Map(), pinch = null, pan = null, tap = null;
-  addEventListener('pointerdown', function(e){
-    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY, dx:e.clientX, dy:e.clientY,
-                               surf:(e.target === canvas), moved:false});
-    tap = null; pan = null; pinch = null;
-    if (pointers.size === 1){
-      var p = pointers.values().next().value;
-      tap = {x:p.x, y:p.y, surf:p.surf, moved:false};
-      if (zscale > 1 && p.surf){
-        pan = {x:p.x, y:p.y, tx:ztx, ty:zty};
-        sky.style.transition = 'none';
+  function smoothReset(){
+    stopAnim();
+    var s0 = view.s, x0 = view.tx, y0 = view.ty;
+    var t0 = performance.now();
+    starfield.style.transition = 'transform .3s ease';
+    function step(now){
+      var k = Math.min(1, (now - t0)/300);
+      var e = 1 - (1-k)*(1-k);
+      view.s = s0 + (1-s0)*e; view.tx = x0*(1-e); view.ty = y0*(1-e);
+      applyView();
+      if (k < 1){ viewAnim = requestAnimationFrame(step); }
+      else { view.s = 1; view.tx = 0; view.ty = 0; starfield.style.transition = ''; viewAnim = null; }
+    }
+    viewAnim = requestAnimationFrame(step);
+  }
+  function toField(x, y){ return {x:(x - view.tx)/view.s, y:(y - view.ty)/view.s}; }
+  var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  {
+    var pinch = null, panning = null;
+    function overUI(t){ return t.closest && t.closest('#panel, header, footer, #musicBtn, #callComet, .tip'); }
+    document.addEventListener('touchstart', function(e){
+      stopAnim();
+      if (e.touches.length === 2 && !overUI(e.target)){
+        e.preventDefault();
+        var a = e.touches[0], b = e.touches[1];
+        var mid = {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2};
+        pinch = {
+          dist: Math.max(24, Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)),
+          s0: view.s,
+          wmid: {x:(mid.x - view.tx)/view.s, y:(mid.y - view.ty)/view.s}
+        };
+        panning = null;
+      } else if (e.touches.length === 1 && view.s > 1.02 && !overUI(e.target)){
+        panning = {x:e.touches[0].clientX, y:e.touches[0].clientY, tx:view.tx, ty:view.ty};
       }
-    }
-    if (pointers.size === 2){
-      var pts = Array.from(pointers.values());
-      pinch = {d:Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
-               mx:(pts[0].x + pts[1].x)/2, my:(pts[0].y + pts[1].y)/2,
-               s:zscale, tx:ztx, ty:zty};
-      sky.style.transition = 'none';
-      hideTips();
-      tap = null;
-    }
-  }, {passive:true});
-  addEventListener('pointermove', function(e){
-    var rec = pointers.get(e.pointerId);
-    if (!rec) return;
-    rec.x = e.clientX; rec.y = e.clientY;
-    if (Math.hypot(e.clientX - rec.dx, e.clientY - rec.dy) > 8){
-      rec.moved = true;
-      if (tap && tap.x === rec.dx && tap.y === rec.dy) tap.moved = true;
-    }
-    if (pointers.size >= 2 && pinch){
-      var pts = Array.from(pointers.values());
-      var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      var mx = (pts[0].x + pts[1].x)/2, my = (pts[0].y + pts[1].y)/2;
-      if (pinch.d > 20){
-        zscale = Math.max(1, Math.min(2.2, pinch.s * d / pinch.d));
-        ztx = pinch.tx + (mx - pinch.mx);
-        zty = pinch.ty + (my - pinch.my);
-        clampT(); applyZoom();
+    }, {passive:false});
+    document.addEventListener('touchmove', function(e){
+      if (pinch && e.touches.length >= 2){
+        e.preventDefault();
+        var a = e.touches[0], b = e.touches[1];
+        var d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+        view.s = Math.max(1, Math.min(2.2, pinch.s0 * d / pinch.dist));
+        var mid = {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2};
+        view.tx = mid.x - pinch.wmid.x * view.s;
+        view.ty = mid.y - pinch.wmid.y * view.s;
+        clampView(); applyView();
+      } else if (panning && e.touches.length === 1){
+        e.preventDefault();
+        var t0 = e.touches[0];
+        view.tx = panning.tx + (t0.clientX - panning.x);
+        view.ty = panning.ty + (t0.clientY - panning.y);
+        clampView(); applyView();
       }
-    } else if (pointers.size === 1 && pan && rec.surf){
-      ztx = pan.tx + (rec.x - pan.x);
-      zty = pan.ty + (rec.y - pan.y);
-      clampT(); applyZoom();
-      if (rec.moved) hideTips();
-    }
-  }, {passive:true});
-  function endPointer(e){
-    var wasPinch = !!pinch;
-    pointers.delete(e.pointerId);
-    if (pointers.size === 0){
-      sky.style.transition = '';
-      if (wasPinch) lastPinch = Date.now();
-      if (tap && !tap.moved && tap.surf && Date.now() - lastPinch > 400){
-        var cp = cometPos();
-        if (cometVisible() && Math.hypot(tap.x - cp.x, tap.y - cp.y) < 80){
-          openForm(cp.x, cp.y);
-        } else {
-          hideTips();
-          if (!panel.classList.contains('open')) hint.style.opacity = '1';
-        }
+    }, {passive:false});
+    document.addEventListener('touchend', function(e){
+      if (pinch && e.touches.length < 2){
+        pinch = null;
+        if (e.touches.length === 1 && view.s > 1.02){
+          panning = {x:e.touches[0].clientX, y:e.touches[0].clientY, tx:view.tx, ty:view.ty};
+        } else if (view.s < 1.06){ smoothReset(); }
       }
-      tap = null; pinch = null; pan = null;
-    } else if (pointers.size === 1){
-      if (wasPinch){ pinch = null; pan = null; lastPinch = Date.now(); }
-    }
-  }
-  addEventListener('pointerup', endPointer);
-  addEventListener('pointercancel', endPointer);
-
-  function toField(x, y){
-    if (zscale === 1) return {x:x, y:y};
-    return {x:(x - W/2 - ztx)/zscale + W/2, y:(y - H/2 - zty)/zscale + H/2};
+      if (panning && e.touches.length === 0){
+        panning = null;
+        if (view.s < 1.06) smoothReset();
+      }
+    });
   }
   function safeZone(){
     var hdr = document.querySelector('header');
@@ -339,7 +341,7 @@
   }
   function fitTip(tip){
     var r = tip.getBoundingClientRect();
-    var scale = zscale;
+    var scale = view.s;
     var dx = 0;
     if (r.left < 8) dx = 8 - r.left;
     else if (r.right > innerWidth - 8) dx = (innerWidth - 8) - r.right;
@@ -403,8 +405,7 @@
   /* подсказки сменяют друг друга по кругу */
   var hints = ['Коснись кометы, когда она пролетит мимо',
                'Коснись любой звезды — прочитай пожелание'];
-  try { if (matchMedia('(pointer: coarse)').matches)
-    hints.push('Разведите пальцы — приблизьте небо и рассмотрите звёзды поближе'); } catch(e){}
+  if (isTouch) hints.push('Разведите пальцы — приблизьте небо и рассмотрите звёзды поближе');
   var hintIdx = 0, hintTimer = null, hintHold = 0;
   function showHint(text){
     hint.style.opacity = '0';
@@ -441,7 +442,7 @@
     var el = document.createElement('button');
     el.className = 'star fly'; el.type = 'button';
     el.innerHTML = starSVG();
-    var start = pending ? toField(pending.x, pending.y) : spot;
+    var start = pending || spot;
     el.style.left = Math.round(start.x) + 'px';
     el.style.top  = Math.round(start.y) + 'px';
     sky.appendChild(el);
@@ -462,10 +463,23 @@
     hintHold = Date.now() + 12000;
   });
 
+  /* клики по небу: комета или подсказка */
+  canvas.addEventListener('pointerdown', function(e){
+    var q = toField(e.clientX, e.clientY);
+    var p = cometPos();
+    if (cometVisible() && Math.hypot(q.x - p.x, q.y - p.y) < 80){
+      openForm(p.x, p.y);
+    } else if (!panel.classList.contains('open')){
+      document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
+      if (!panel.classList.contains('open')) hint.style.opacity = '1';
+    }
+  });
+
   /* курсор-подсказка над кометой */
   canvas.addEventListener('pointermove', function(e){
+    var q = toField(e.clientX, e.clientY);
     var p = cometPos();
-    canvas.style.cursor = (cometVisible() && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 80) ? 'pointer' : 'default';
+    canvas.style.cursor = (cometVisible() && Math.hypot(q.x - p.x, q.y - p.y) < 80) ? 'pointer' : 'default';
   });
 
   /* отрисовка */
@@ -498,7 +512,9 @@
 
   function draw(ts){
     var t = ts/1000;
+    ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,W,H);
+    ctx.setTransform(view.s,0,0,view.s,view.tx,view.ty);
 
     /* звёзды */
     for (var i=0;i<stars.length;i++){
