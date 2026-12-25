@@ -32,7 +32,7 @@
  border-radius:100% 100% 0 0 / 100% 100% 0 0;}
 
  .ui{position:fixed; inset:0; pointer-events:none; display:flex; flex-direction:column; z-index:10;}
- header{padding:18px 20px 0; text-align:center;}
+ header{position:relative; z-index:20; padding:18px 20px 0; text-align:center;}
  .emblem-wrap{width:88px; height:88px; margin:0 auto 6px; border-radius:50%;
  background:#fff; display:flex; align-items:center; justify-content:center;
  border:2.5px solid rgba(245,199,106,.9);
@@ -53,7 +53,7 @@
  #counter{margin-top:12px; display:inline-block; font-size:14px; color:var(--gold2);
  padding:6px 16px; border:1px solid var(--line); border-radius:999px;
  background:rgba(10,18,38,.5);}
- #hint{margin-top:auto; margin-bottom:112px; text-align:center; font-size:15px; color:var(--dim);
+ #hint{position:relative; z-index:20; margin-top:auto; margin-bottom:112px; text-align:center; font-size:15px; color:var(--dim);
  padding:0 20px; transition:opacity .4s;}
  #подсказка b{color:var(--gold2);}
 
@@ -145,7 +145,7 @@
  #garland .bulb{position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0);
  animation:twinkle 2.4s ease-in-out infinite;}
  @keyframes twinkle{0%,100%{opacity:.5; box-shadow:0 0 4px 1px currentColor;} 50%{opacity:1; box-shadow:0 0 13px 4px currentColor;}}
- footer{pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.8); padding:0 20px 62px;}
+ footer{position:relative; z-index:20; pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.8); padding:0 20px 62px;}
  footer b{color:var(--gold2);}
  @media (max-width: 640px){
  header{padding:10px 16px 0;}
@@ -237,7 +237,15 @@
     for (var n=0;n<nodes.length;n++){
       var el = nodes[n];
       if (el.dataset.idx === undefined) continue;
-      var spot = starSpot(parseInt(el.dataset.idx, 10));
+      var id = parseInt(el.dataset.idx, 10);
+      if (isNaN(id)){ /* закреплённая звезда: держим её под шапкой при любом размере окна */
+        var pp = pinnedPos();
+        el.style.left = Math.round(pp.x) + 'px';
+        el.style.top  = Math.round(pp.y) + 'px';
+        el.dataset.wx = pp.x; el.dataset.wy = pp.y;
+        continue;
+      }
+      var spot = starSpot(id);
       el.style.left = Math.round(spot.left) + 'px';
       el.style.top  = Math.round(spot.top) + 'px';
       el.dataset.wx = spot.left; el.dataset.wy = spot.top;
@@ -514,7 +522,13 @@
     sky.appendChild(el);
   }
   /* закреплённая звезда-послание от клуба: живёт в самой странице,
-     не зависит от таблицы и никуда не пропадает */
+     не зависит от таблицы и никуда не пропадает.
+     Ставим её по реальному низу шапки, чтобы она не накрывала счётчик */
+  function pinnedPos(){
+    var hdr = document.querySelector('header');
+    var hdrB = hdr ? hdr.getBoundingClientRect().bottom : 220;
+    return {x: WW*0.5, y: (hdrB + 40) / sMin()};
+  }
   function addPinned(){
     var old = sky.querySelector('.pinned'); if (old) old.remove();
     var el = document.createElement('button');
@@ -525,9 +539,10 @@
     var svg = el.firstChild;
     svg.dataset.rot = '0'; svg.dataset.size = '1.6';
     svg.style.transform = 'scale(1.6)';
-    el.style.left = Math.round(WW*0.5) + 'px';
-    el.style.top  = Math.round(WH*0.33) + 'px';
-    el.dataset.wx = WW*0.5; el.dataset.wy = WH*0.33; el.dataset.idx = 'pinned';
+    var pp = pinnedPos();
+    el.style.left = Math.round(pp.x) + 'px';
+    el.style.top  = Math.round(pp.y) + 'px';
+    el.dataset.wx = pp.x; el.dataset.wy = pp.y; el.dataset.idx = 'pinned';
     attachTip(el, {text:"Мы, команда «Кометы», зажгли это небо для вас. Оставьте пожелание нам или загадайте своё желание, и пусть 2027 год принесёт каждому то, о чём мечтается.  Спасибо, что вы здесь❤️", name:"Комета"});
     sky.appendChild(el);
   }
