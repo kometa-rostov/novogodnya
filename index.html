@@ -67,14 +67,7 @@
   }
   .star:hover{transform:scale(1.35);}
   .star.fly{opacity:0;}
-  /* закреплённая звезда-послание от клуба: крупнее, золотое сияние сильнее */
-  .star.pin{width:52px; height:52px; margin:-26px 0 0 -26px;}
-  .star.pin svg{animation:pinPulse 2.4s ease-in-out infinite; transform-origin:50% 50%;}
-  @keyframes pinPulse{
-    0%,100%{filter:drop-shadow(0 0 5px rgba(255,222,140,.9)) drop-shadow(0 0 16px rgba(245,199,106,.5));}
-    50%{filter:drop-shadow(0 0 12px rgba(255,230,170,1)) drop-shadow(0 0 30px rgba(245,199,106,.8));}
-  }
-  .tip{position:absolute; left:50%; transform:translate(-50%,-115%); max-width:min(250px, calc(100vw - 28px)); background:var(--panel);
+  .tip{position:absolute; left:50%; transform:translate(-50%,-115%); width:min(320px, calc(100vw - 36px)); background:var(--panel);
        -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
        border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-size:15px; line-height:1.35;
         color:#ffe9b8;
@@ -120,6 +113,12 @@
   #musicBtn.muted::after{content:''; position:absolute; width:26px; height:2px; border-radius:2px;
         background:var(--gold2); transform:rotate(-45deg); opacity:.9;}
   #musicBtn{position:fixed;}
+  #callComet{pointer-events:auto; position:fixed; right:16px; bottom:60px;
+        background:rgba(13,22,44,.7); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+        border:1px solid var(--line); color:var(--gold2); border-radius:999px; padding:10px 20px;
+        cursor:pointer; font-size:15px; z-index:39; transition:border-color .2s, box-shadow .2s;
+        box-shadow:0 4px 20px rgba(0,0,0,.35);}
+  #callComet:hover{border-color:var(--gold); box-shadow:0 4px 24px rgba(245,199,106,.25);}
   #garland{position:fixed; left:0; right:0; bottom:0; height:56px; pointer-events:none; z-index:2; overflow:hidden;}
   #garland svg{position:absolute; top:0; left:0;}
   #garland .bulb{position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0);
@@ -134,11 +133,6 @@
     .sub{font-size:14px; margin-top:5px;}
     #counter{font-size:12px; margin-top:7px; padding:5px 12px;}
     .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
-    .star.pin{width:42px; height:42px; margin:-21px 0 0 -21px;}
-    footer{padding:0 20px 62px;}
-  }
-  @media (hover:none) and (pointer:coarse){
-    footer{padding:0 20px 62px;}
   }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important; animation:none !important;}
@@ -162,6 +156,8 @@
   <p id="hint">Коснись кометы, когда она пролетит мимо</p>
   <footer>Клуб адаптивного футбола «Комета» by АНСО «ДФК „Чемпионика-Ростов“»</footer>
 </div>
+
+<button id="callComet" type="button">Позвать комету</button>
 
 <button id="musicBtn" type="button" aria-label="Включить музыку"><span class="note">&#9835;</span></button>
 <audio id="bgm" src="kometa-music.mp3" loop preload="auto"></audio>
@@ -261,35 +257,6 @@
 
   var sky = document.getElementById('starfield');
 
-  /* закреплённая первая звезда-послание от клуба: живёт в самом коде
-     страницы — всегда на своём месте под шапкой, не зависит от таблицы,
-     запросов и чистки данных. Золотое сияние и пульсация выделяют её. */
-  var PIN_WISH = {text:"Мы, команда «Кометы», загадали это небо для вас. Оставь пожелание или загадай своё желание, и пусть 2027 год принесёт каждому то, о чём мечтается. Спасибо, что ты здесь.", name:"Комета"};
-  function pinnedSpot(){
-    var z = safeZone();
-    return {left: WW*0.5, top: z.topMin + (z.topMax - z.topMin)*0.10};
-  }
-  function pinSVG(){
-    return '<svg viewBox="0 0 24 24" fill="none"><path d="M12 1.5l2.6 6.6L21.5 9l-5.3 4.4L17.6 20.5 12 16.8 6.4 20.5 7.8 13.4 2.5 9l6.9-.9z" fill="#ffe2a0"/><path d="M12 5.5l1.4 3.6L17 9.6l-2.8 2.3 1 3.8L12 13.9z" fill="#fff6de"/></svg>';
-  }
-  function addPinnedStar(){
-    if (sky.querySelector('.star.pin')) return;
-    var spot = pinnedSpot();
-    var el = document.createElement('button');
-    el.className = 'star pin'; el.type = 'button';
-    el.setAttribute('aria-label', 'Послание от Кометы');
-    el.innerHTML = pinSVG();
-    var svg = el.firstChild;
-    svg.dataset.rot = '0'; svg.dataset.size = '1.3';
-    svg.style.transform = 'scale(1.3)';
-    el.style.left = Math.round(spot.left) + 'px';
-    el.style.top  = Math.round(spot.top) + 'px';
-    el.dataset.wx = spot.left; el.dataset.wy = spot.top;
-    attachTip(el, PIN_WISH);
-    sky.appendChild(el);
-  }
-  addPinnedStar();
-
   /* --- панорама неба: щипок/перетаскивание пальцами, колесо и зажатая
    мышь на десктопе. Двигается весь небосвод: звёзды-пожелания,
    мерцающая пыль и снежинки. Мир больше экрана: отдаление показывает
@@ -325,17 +292,10 @@
     viewAnim = requestAnimationFrame(step);
   }
   function smoothReset(){ fitHome(false); }
-  /* автоподлёт к звезде: приблизить и показать её по центру */
-  function flyToStar(x, y, done){
-    var s1 = Math.min(2.6, Math.max(view.s, 1.7));
-    var x1 = W/2 - x*s1, y1 = H/2 - y*s1;
-    smoothTo(s1, x1, y1, 420);
-    if (done) setTimeout(done, 440);
-  }
   function toField(x, y){ return {x:(x - view.tx)/view.s, y:(y - view.ty)/view.s}; }
   {
     var pinch = null, panning = null, dragDist = 0;
-    function overUI(t){ return t.closest && t.closest('#panel, header, footer, #musicBtn, .tip'); }
+    function overUI(t){ return t.closest && t.closest('#panel, header, footer, #musicBtn, #callComet, .tip'); }
     function closeTips(){ document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); }); }
     document.addEventListener('touchstart', function(e){
       stopAnim();
@@ -466,10 +426,14 @@
     if (r.left < 8) dx = 8 - r.left;
     else if (r.right > innerWidth - 8) dx = (innerWidth - 8) - r.right;
     if (dx) tip.style.left = 'calc(50% + ' + (dx/scale).toFixed(1) + 'px)';
-    if (r.top < 8) tip.classList.add('below');
-    var k = Math.pow(view.s, -0.85).toFixed(3);
-    tip.style.transformOrigin = tip.classList.contains('below') ? '50% 0%' : '50% 100%';
-    tip.style.transform = 'translate(-50%,' + (tip.classList.contains('below') ? '22%' : '-115%') + ') scale(' + k + ')';
+    /* над звездой, но не накрывая шапку; если внизу тесно — остаёмся сверху */
+    var hdr = document.querySelector('header');
+    var topLimit = (hdr ? hdr.getBoundingClientRect().bottom : 8) + 8;
+    var below = (r.top < topLimit) && (r.bottom + 40 < innerHeight);
+    tip.classList.toggle('below', below);
+    var k = (1/scale).toFixed(3); /* плашка не растёт и не сжимается вместе с небом */
+    tip.style.transformOrigin = below ? '50% 0%' : '50% 100%';
+    tip.style.transform = 'translate(-50%,' + (below ? '22%' : '-115%') + ') scale(' + k + ')';
   }
   function attachTip(el, w){
     var tip = makeTip(w);
@@ -478,14 +442,9 @@
       var was = tip.classList.contains('show');
       document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
       if (!was){
-        /* на сенсорном экране звезда может быть мелкой в отдалённом небе — подлетаем;
-           на десктопе небо видно целиком, только открываем пожелание */
-        if (isTouch && view.s < 1.25){
-          flyToStar(parseFloat(el.dataset.wx), parseFloat(el.dataset.wy), function(){});
-          setTimeout(function(){ fitTip(tip); }, 460);
-        }
         el.appendChild(tip);
         tip.classList.add('show');
+        fitTip(tip);
         requestAnimationFrame(function(){ requestAnimationFrame(function(){ fitTip(tip); }); });
       }
     });
@@ -522,12 +481,12 @@
     sky.appendChild(el);
   }
   function renderAll(){
-    var olds = sky.querySelectorAll('.star:not(.pin)');
+    var olds = sky.querySelectorAll('.star');
     for (var k = 0; k < olds.length; k++) olds[k].remove();
     wishes.forEach(function(w,i){ addStar(w, i, false); });
   }
   if (API_URL){
-    fetch(API_URL + (API_URL.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now()).then(function(r){ return r.json(); }).then(function(list){
+    fetch(API_URL).then(function(r){ return r.json(); }).then(function(list){
       wishes = (list || []).map(function(x){ return {text: String(x.text || ''), name: String(x.name || '')}; });
       renderAll(); updateCounter();
     }).catch(function(){
@@ -605,6 +564,13 @@
     textEl.value = ''; document.getElementById('wishName').value = '';
     panel.classList.remove('open');
     showHint('Комета унесла твоё желание в 2027 ✨ Коснись звезды, чтобы прочитать.');
+    hintHold = Date.now() + 12000;
+  });
+
+  /* позвать комету: мгновенный запуск полёта */
+  document.getElementById('callComet').addEventListener('click', function(){
+    comet.t = 0.05; comet.slow = true;
+    showHint(hints[0]);
     hintHold = Date.now() + 12000;
   });
 
