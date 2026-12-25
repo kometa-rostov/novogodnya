@@ -113,12 +113,6 @@
   #musicBtn.muted::after{content:''; position:absolute; width:26px; height:2px; border-radius:2px;
         background:var(--gold2); transform:rotate(-45deg); opacity:.9;}
   #musicBtn{position:fixed;}
-  #callComet{pointer-events:auto; position:fixed; right:16px; bottom:60px;
-        background:rgba(13,22,44,.7); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
-        border:1px solid var(--line); color:var(--gold2); border-radius:999px; padding:10px 20px;
-        cursor:pointer; font-size:15px; z-index:39; transition:border-color .2s, box-shadow .2s;
-        box-shadow:0 4px 20px rgba(0,0,0,.35);}
-  #callComet:hover{border-color:var(--gold); box-shadow:0 4px 24px rgba(245,199,106,.25);}
   #garland{position:fixed; left:0; right:0; bottom:0; height:56px; pointer-events:none; z-index:2; overflow:hidden;}
   #garland svg{position:absolute; top:0; left:0;}
   #garland .bulb{position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0);
@@ -133,13 +127,10 @@
     .sub{font-size:14px; margin-top:5px;}
     #counter{font-size:12px; margin-top:7px; padding:5px 12px;}
     .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
-    #callComet{display:none;}
-    footer{padding:0 20px 92px;}
+    footer{padding:0 20px 62px;}
   }
-  /* телефоны и планшеты: кнопки «Позвать комету» нет — комета летает сама */
   @media (hover:none) and (pointer:coarse){
-    #callComet{display:none;}
-    footer{padding:0 20px 92px;}
+    footer{padding:0 20px 62px;}
   }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important; animation:none !important;}
@@ -163,8 +154,6 @@
   <p id="hint">Коснись кометы, когда она пролетит мимо</p>
   <footer>Клуб адаптивного футбола «Комета» by АНСО «ДФК „Чемпионика-Ростов“»</footer>
 </div>
-
-<button id="callComet" type="button">Позвать комету</button>
 
 <button id="musicBtn" type="button" aria-label="Включить музыку"><span class="note">&#9835;</span></button>
 <audio id="bgm" src="kometa-music.mp3" loop preload="auto"></audio>
@@ -309,7 +298,7 @@
   function toField(x, y){ return {x:(x - view.tx)/view.s, y:(y - view.ty)/view.s}; }
   {
     var pinch = null, panning = null, dragDist = 0;
-    function overUI(t){ return t.closest && t.closest('#panel, header, footer, #musicBtn, #callComet, .tip'); }
+    function overUI(t){ return t.closest && t.closest('#panel, header, footer, #musicBtn, .tip'); }
     function closeTips(){ document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); }); }
     document.addEventListener('touchstart', function(e){
       stopAnim();
@@ -452,8 +441,9 @@
       var was = tip.classList.contains('show');
       document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
       if (!was){
-        /* звезда далеко (небо отдалено) — сначала подлетаем к ней */
-        if (view.s < 1.25){
+        /* на сенсорном экране звезда может быть мелкой в отдалённом небе — подлетаем;
+           на десктопе небо видно целиком, только открываем пожелание */
+        if (isTouch && view.s < 1.25){
           flyToStar(parseFloat(el.dataset.wx), parseFloat(el.dataset.wy), function(){});
           setTimeout(function(){ fitTip(tip); }, 460);
         }
@@ -500,7 +490,7 @@
     wishes.forEach(function(w,i){ addStar(w, i, false); });
   }
   if (API_URL){
-    fetch(API_URL).then(function(r){ return r.json(); }).then(function(list){
+    fetch(API_URL + (API_URL.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now()).then(function(r){ return r.json(); }).then(function(list){
       wishes = (list || []).map(function(x){ return {text: String(x.text || ''), name: String(x.name || '')}; });
       renderAll(); updateCounter();
     }).catch(function(){
@@ -578,13 +568,6 @@
     textEl.value = ''; document.getElementById('wishName').value = '';
     panel.classList.remove('open');
     showHint('Комета унесла твоё желание в 2027 ✨ Коснись звезды, чтобы прочитать.');
-    hintHold = Date.now() + 12000;
-  });
-
-  /* позвать комету: мгновенный запуск полёта */
-  document.getElementById('callComet').addEventListener('click', function(){
-    comet.t = 0.05; comet.slow = true;
-    showHint(hints[0]);
     hintHold = Date.now() + 12000;
   });
 
