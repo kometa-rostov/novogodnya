@@ -67,6 +67,13 @@
   }
   .star:hover{transform:scale(1.35);}
   .star.fly{opacity:0;}
+  /* закреплённая звезда-послание от клуба: крупнее, золотое сияние сильнее */
+  .star.pin{width:52px; height:52px; margin:-26px 0 0 -26px;}
+  .star.pin svg{animation:pinPulse 2.4s ease-in-out infinite; transform-origin:50% 50%;}
+  @keyframes pinPulse{
+    0%,100%{filter:drop-shadow(0 0 5px rgba(255,222,140,.9)) drop-shadow(0 0 16px rgba(245,199,106,.5));}
+    50%{filter:drop-shadow(0 0 12px rgba(255,230,170,1)) drop-shadow(0 0 30px rgba(245,199,106,.8));}
+  }
   .tip{position:absolute; left:50%; transform:translate(-50%,-115%); max-width:min(250px, calc(100vw - 28px)); background:var(--panel);
        -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
        border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-size:15px; line-height:1.35;
@@ -127,6 +134,7 @@
     .sub{font-size:14px; margin-top:5px;}
     #counter{font-size:12px; margin-top:7px; padding:5px 12px;}
     .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
+    .star.pin{width:42px; height:42px; margin:-21px 0 0 -21px;}
     footer{padding:0 20px 62px;}
   }
   @media (hover:none) and (pointer:coarse){
@@ -252,6 +260,35 @@
   }
 
   var sky = document.getElementById('starfield');
+
+  /* закреплённая первая звезда-послание от клуба: живёт в самом коде
+     страницы — всегда на своём месте под шапкой, не зависит от таблицы,
+     запросов и чистки данных. Золотое сияние и пульсация выделяют её. */
+  var PIN_WISH = {text:"Мы, команда «Кометы», загадали это небо для вас. Оставь пожелание или загадай своё желание, и пусть 2027 год принесёт каждому то, о чём мечтается. Спасибо, что ты здесь.", name:"Комета"};
+  function pinnedSpot(){
+    var z = safeZone();
+    return {left: WW*0.5, top: z.topMin + (z.topMax - z.topMin)*0.10};
+  }
+  function pinSVG(){
+    return '<svg viewBox="0 0 24 24" fill="none"><path d="M12 1.5l2.6 6.6L21.5 9l-5.3 4.4L17.6 20.5 12 16.8 6.4 20.5 7.8 13.4 2.5 9l6.9-.9z" fill="#ffe2a0"/><path d="M12 5.5l1.4 3.6L17 9.6l-2.8 2.3 1 3.8L12 13.9z" fill="#fff6de"/></svg>';
+  }
+  function addPinnedStar(){
+    if (sky.querySelector('.star.pin')) return;
+    var spot = pinnedSpot();
+    var el = document.createElement('button');
+    el.className = 'star pin'; el.type = 'button';
+    el.setAttribute('aria-label', 'Послание от Кометы');
+    el.innerHTML = pinSVG();
+    var svg = el.firstChild;
+    svg.dataset.rot = '0'; svg.dataset.size = '1.3';
+    svg.style.transform = 'scale(1.3)';
+    el.style.left = Math.round(spot.left) + 'px';
+    el.style.top  = Math.round(spot.top) + 'px';
+    el.dataset.wx = spot.left; el.dataset.wy = spot.top;
+    attachTip(el, PIN_WISH);
+    sky.appendChild(el);
+  }
+  addPinnedStar();
 
   /* --- панорама неба: щипок/перетаскивание пальцами, колесо и зажатая
    мышь на десктопе. Двигается весь небосвод: звёзды-пожелания,
@@ -485,7 +522,7 @@
     sky.appendChild(el);
   }
   function renderAll(){
-    var olds = sky.querySelectorAll('.star');
+    var olds = sky.querySelectorAll('.star:not(.pin)');
     for (var k = 0; k < olds.length; k++) olds[k].remove();
     wishes.forEach(function(w,i){ addStar(w, i, false); });
   }
