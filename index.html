@@ -59,27 +59,43 @@
 
   /* звёзды-пожелания */
   .star{position:absolute; width:38px; height:38px; margin:-19px 0 0 -19px; border:0; background:none;
-        cursor:pointer; pointer-events:auto; touch-action:none; transition:transform 1.7s ease, top 1.7s ease, left 1.7s ease, opacity .6s;}
-  .star svg{width:100%; height:100%; animation:starPulse 3.2s ease-in-out infinite; transform-origin:50% 50%;}
+        cursor:pointer; pointer-events:auto; transition:transform 1.7s ease, top 1.7s ease, left 1.7s ease, opacity .6s;}
+  .star svg{width:100%; height:100%; transform:rotate(var(--rot,0deg)) scale(var(--sz,1)); animation:starPulse 3.2s ease-in-out infinite;}
   @keyframes starPulse{
     0%,100%{filter:drop-shadow(0 0 4px rgba(255,224,150,.75));}
     50%{filter:drop-shadow(0 0 13px rgba(255,224,150,.95));}
   }
   .star:hover{transform:scale(1.35);}
+  .star.pinned{width:56px; height:56px; margin:-28px 0 0 -28px;}
+  .star.pinned svg{transform:none; animation:pinPulse 2.6s ease-in-out infinite;}
+  @keyframes pinPulse{
+    0%,100%{filter:drop-shadow(0 0 6px rgba(255,224,150,.9));}
+    50%{filter:drop-shadow(0 0 20px rgba(255,224,150,1));}
+  }
   .star.fly{opacity:0;}
-  .tip{position:absolute; left:50%; transform:translate(-50%,-115%); width:min(320px, calc(100vw - 36px)); background:var(--panel);
+  @media (max-width: 640px){
+    header{padding:12px 16px 0;}
+    .emblem-wrap{width:64px; height:64px;}
+    h1{font-size:clamp(24px,6.8vw,32px);}
+    .sub{font-size:14px;}
+    #hint{margin-bottom:96px;}
+    footer{padding:0 20px 62px;}
+    .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
+    .star.pinned{width:46px; height:46px; margin:-23px 0 0 -23px;}
+  }
+  .tip{position:absolute; left:50%; transform:translate(-50%, calc(-100% - 20px)) scale(var(--inv,1)); width:min(320px, calc(100vw - 24px)); background:var(--panel);
        -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
        border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-size:15px; line-height:1.35;
-        color:#ffe9b8;
-       pointer-events:none; opacity:0; transition:opacity .25s; z-index:30; box-shadow:0 8px 30px rgba(0,0,0,.45);}
+        color:#ffe9b8; box-sizing:border-box;
+       pointer-events:none; opacity:0; transition:opacity .25s; z-index:30; box-shadow:0 8px 30px rgba(0,0,0,.45); transform-origin:50% 100%;}
   .tip.show{opacity:1;}
-  .tip.below{transform:translate(-50%,22%);}
+  .tip.below{transform:translate(-50%, 30px) scale(var(--inv,1)); transform-origin:50% 0;}
   .tip .who{display:block; margin-top:4px; font-size:13px; color:var(--gold);}
 
   /* панорама звёзд: слой, который можно приблизить и перетащить */
-  #starfield{position:absolute; inset:0; pointer-events:none;
-    transform-origin:0 0; will-change:transform;}
-    /* форма пожелания */
+  #starfield{position:absolute; inset:0; pointer-events:none; touch-action:none;
+    transform-origin:50% 50%; transition:transform .35s ease; will-change:transform;}
+  /* форма пожелания */
   #panel{pointer-events:auto; position:fixed; left:50%; bottom:18px; transform:translateX(-50%) translateY(140%);
          width:min(520px, calc(100% - 24px)); background:var(--panel);
          -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
@@ -113,12 +129,6 @@
   #musicBtn.muted::after{content:''; position:absolute; width:26px; height:2px; border-radius:2px;
         background:var(--gold2); transform:rotate(-45deg); opacity:.9;}
   #musicBtn{position:fixed;}
-  #callComet{pointer-events:auto; position:fixed; right:16px; bottom:60px;
-        background:rgba(13,22,44,.7); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
-        border:1px solid var(--line); color:var(--gold2); border-radius:999px; padding:10px 20px;
-        cursor:pointer; font-size:15px; z-index:39; transition:border-color .2s, box-shadow .2s;
-        box-shadow:0 4px 20px rgba(0,0,0,.35);}
-  #callComet:hover{border-color:var(--gold); box-shadow:0 4px 24px rgba(245,199,106,.25);}
   #garland{position:fixed; left:0; right:0; bottom:0; height:56px; pointer-events:none; z-index:2; overflow:hidden;}
   #garland svg{position:absolute; top:0; left:0;}
   #garland .bulb{position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0);
@@ -126,14 +136,6 @@
   @keyframes twinkle{0%,100%{opacity:.5; box-shadow:0 0 4px 1px currentColor;} 50%{opacity:1; box-shadow:0 0 13px 4px currentColor;}}
   footer{pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.8); padding:0 20px 62px;}
   footer b{color:var(--gold2);}
-  @media (max-width: 640px){
-    header{padding:10px 16px 0;}
-    .emblem-wrap{width:64px; height:64px; margin-bottom:4px;}
-    h1{font-size:clamp(24px,6.2vw,32px);}
-    .sub{font-size:14px; margin-top:5px;}
-    #counter{font-size:12px; margin-top:7px; padding:5px 12px;}
-    .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
-  }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important; animation:none !important;}
   }
@@ -157,8 +159,6 @@
   <footer>Клуб адаптивного футбола «Комета» by АНСО «ДФК „Чемпионика-Ростов“»</footer>
 </div>
 
-<button id="callComet" type="button">Позвать комету</button>
-
 <button id="musicBtn" type="button" aria-label="Включить музыку"><span class="note">&#9835;</span></button>
 <audio id="bgm" src="kometa-music.mp3" loop preload="auto"></audio>
 
@@ -179,55 +179,46 @@
   var canvas = document.getElementById('sky');
   var ctx = canvas.getContext('2d');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  var W, H, WW, WH, FACT, stars = [], snow = [], sparkles = [];
+  var W, H, stars = [], snow = [], sparkles = [];
+  var isTouch = false;
+  try { isTouch = matchMedia('(pointer: coarse)').matches; } catch(e){}
+  var SW, SH, zFit; /* мир неба больше экрана */
 
   function resize(){
     W = canvas.width = innerWidth; H = canvas.height = innerHeight;
-    /* небо-мир больше экрана: на телефоне в 2.2 раза, на десктопе в 1.6 */
-    FACT = (isTouch || innerWidth < 700) ? 2.2 : 1.6;
-    WW = W * FACT; WH = H * FACT;
+    SW = Math.round(W * (isTouch ? 2.2 : 1.6));
+    SH = Math.round(H * (isTouch ? 1.5 : 1.4));
+    zFit = Math.min(W / SW, (H - 120) / SH);
+    if (sky){
+      sky.style.width = SW + 'px';
+      sky.style.height = SH + 'px';
+    }
     stars = []; snow = []; sparkles = [];
-    for (var i=0;i<190;i++){
+    for (var i=0;i<150;i++){
       var big = Math.random() < 0.06;
-      stars.push({x:Math.random()*WW, y:Math.random()*WH*0.9,
+      stars.push({x:Math.random()*W, y:Math.random()*H*0.72,
         r: big ? 1.9 + Math.random()*0.8 : Math.random()*1.2 + 0.3,
         big: big, ph:Math.random()*6.28, sp:0.5+Math.random()});
     }
-    for (var j=0;j<110;j++) snow.push({x:Math.random()*WW, y:Math.random()*WH, r:Math.random()*2+0.8, sp:12+Math.random()*18, dr:Math.random()*2-1});
-    fitHome(true);
+    for (var j=0;j<70;j++) snow.push({x:Math.random()*W, y:Math.random()*H, r:Math.random()*2+0.8, sp:12+Math.random()*18, dr:Math.random()*2-1});
+    if (wishes && wishes.forEach) renderAll();
+    measureSky();
   }
-  /* стартовый вид: весь мир в экране */
-  function sMin(){ return 1 / FACT; }
-  function fitHome(instant){
-    if (!view) return;
-    var s = sMin();
-    view.s = s; view.tx = 0; view.ty = 0;
-    /* пересадить звёзды в новую геометрию мира */
-    var nodes = sky ? sky.querySelectorAll('.star') : [];
-    for (var n=0;n<nodes.length;n++){
-      var el = nodes[n];
-      if (el.dataset.idx === undefined) continue;
-      var spot = starSpot(parseInt(el.dataset.idx, 10));
-      el.style.left = Math.round(spot.left) + 'px';
-      el.style.top  = Math.round(spot.top) + 'px';
-      el.dataset.wx = spot.left; el.dataset.wy = spot.top;
-    }
-    if (instant) applyView(); else smoothTo(s, 0, 0, 350);
-    updateStarScale();
-  }
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', function(){ measureSky(); var p = sky.querySelector('.star.pinned'); if (p) placePinned(p); });
+  addEventListener('resize', resize);
 
   /* комета: параметрический полёт по мягкой дуге */
   var comet = {t:-0.15, slow:false};
+  var hdrBottom = 220, freeH = 300;
+  function measureSky(){
+    var hdr = document.querySelector('header');
+    if (hdr) hdrBottom = Math.min(hdr.getBoundingClientRect().bottom + 24, H * 0.55);
+    freeH = Math.max(120, H - hdrBottom - 100);
+  }
   function cometPos(tt){
     var t = (tt === undefined) ? comet.t : tt;
-    var z = safeZone();
-    var span = Math.max(140, Math.min(z.botMax, z.topMax) - z.topMin);
-    var lane = z.topMin + span*0.3;
-    var amp = Math.min(44, span*0.09);
-    var x = t*(WW + 400) - 200;
-    var y = lane + Math.sin(t*6.283)*amp + t*span*0.14;
+    var x = t * (W + 400) - 200;
+    var y = hdrBottom + freeH * (0.42 + Math.sin(t*6.28)*0.06 + t*0.05);
     return {x:x, y:y};
   }
   function cometVisible(){ return comet.t > -0.1 && comet.t < 1.1; }
@@ -256,160 +247,150 @@
   }
 
   var sky = document.getElementById('starfield');
+  resize(); measureSky(); applyZoom();
 
-  /* --- панорама неба: щипок/перетаскивание пальцами, колесо и зажатая
-   мышь на десктопе. Двигается весь небосвод: звёзды-пожелания,
-   мерцающая пыль и снежинки. Мир больше экрана: отдаление показывает
-   всё небо целиком, приближение позволяет попасть по звезде. */
-  var view = null, viewAnim = null;
-  view = {s:sMin(), tx:0, ty:0};
-  applyView();
-  function applyView(){
-    starfield.style.transform = 'translate(' + view.tx.toFixed(1) + 'px,' + view.ty.toFixed(1) + 'px) scale(' + view.s.toFixed(4) + ')';
-    updateStarScale();
+  /* --- панорама звёзд: жесты пальцами (щипок — масштаб, палец — перетаскивание) --- */
+  var zscale = 1, ztx = 0, zty = 0, lastPinch = 0;
+  function applyZoom(){
+    sky.style.transform = 'translate(' + ztx.toFixed(1) + 'px,' + zty.toFixed(1) + 'px) scale(' + zscale.toFixed(3) + ')';
+    sky.style.setProperty('--inv', (1/zscale).toFixed(4));
   }
-  function clampView(){
-    view.s = Math.max(sMin(), Math.min(2.6, view.s));
-    var mx = W - WW*view.s, my = H - WH*view.s;
-    view.tx = Math.max(mx, Math.min(0, view.tx));
-    view.ty = Math.max(my, Math.min(0, view.ty));
+  function clampT(){
+    zscale = Math.max(zFit, Math.min(2.6, zscale));
+    var maxX = Math.max(0, (SW*zscale - W)/2), maxY = Math.max(0, (SH*zscale - H)/2);
+    ztx = Math.max(-maxX, Math.min(maxX, ztx));
+    zty = Math.max(-maxY, Math.min(maxY, zty));
+    if (zscale <= zFit + 0.01){ zscale = zFit; ztx = 0; zty = 0; }
   }
-  function stopAnim(){
-    if (viewAnim){ cancelAnimationFrame(viewAnim); viewAnim = null; starfield.style.transition = ''; }
+  function hideTips(){
+    document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
   }
-  function smoothTo(s1, x1, y1, ms){
-    stopAnim();
-    var s0 = view.s, x0 = view.tx, y0 = view.ty;
-    var t0 = performance.now(); ms = ms || 350;
-    function step(now){
-      var k = Math.min(1, (now - t0)/ms);
-      var e = 1 - Math.pow(1-k, 3);
-      view.s = s0 + (s1-s0)*e; view.tx = x0 + (x1-x0)*e; view.ty = y0 + (y1-y0)*e;
-      clampView(); applyView();
-      if (k < 1){ viewAnim = requestAnimationFrame(step); }
-      else { starfield.style.transition = ''; viewAnim = null; }
+  var pointers = new Map(), pinch = null, pan = null, tap = null;
+  addEventListener('pointerdown', function(e){
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY, dx:e.clientX, dy:e.clientY,
+                               surf:(e.target === canvas), moved:false});
+    tap = null; pan = null; pinch = null;
+    if (pointers.size === 1){
+      var p = pointers.values().next().value;
+      tap = {x:p.x, y:p.y, surf:p.surf, moved:false};
+      if (zscale > zFit + 0.01 && p.surf){
+        pan = {x:p.x, y:p.y, tx:ztx, ty:zty};
+        sky.style.transition = 'none';
+      }
     }
-    viewAnim = requestAnimationFrame(step);
+    if (pointers.size === 2){
+      var pts = Array.from(pointers.values());
+      pinch = {d:Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+               mx:(pts[0].x + pts[1].x)/2, my:(pts[0].y + pts[1].y)/2,
+               s:zscale, tx:ztx, ty:zty};
+      sky.style.transition = 'none';
+      hideTips();
+      tap = null;
+    }
+  }, {passive:true});
+  addEventListener('pointermove', function(e){
+    var rec = pointers.get(e.pointerId);
+    if (!rec) return;
+    rec.x = e.clientX; rec.y = e.clientY;
+    if (Math.hypot(e.clientX - rec.dx, e.clientY - rec.dy) > 8){
+      rec.moved = true;
+      if (tap && tap.x === rec.dx && tap.y === rec.dy) tap.moved = true;
+    }
+    if (pointers.size >= 2 && pinch){
+      var pts = Array.from(pointers.values());
+      var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      var mx = (pts[0].x + pts[1].x)/2, my = (pts[0].y + pts[1].y)/2;
+      if (pinch.d > 20){
+        zscale = Math.max(zFit, Math.min(2.6, pinch.s * d / pinch.d));
+        ztx = pinch.tx + (mx - pinch.mx);
+        zty = pinch.ty + (my - pinch.my);
+        clampT(); applyZoom();
+      }
+    } else if (pointers.size === 1 && pan && rec.surf){
+      ztx = pan.tx + (rec.x - pan.x);
+      zty = pan.ty + (rec.y - pan.y);
+      clampT(); applyZoom();
+      if (rec.moved) hideTips();
+    }
+  }, {passive:true});
+  function endPointer(e){
+    var wasPinch = !!pinch;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0){
+      sky.style.transition = '';
+      if (wasPinch) lastPinch = Date.now();
+      if (tap && !tap.moved && tap.surf && Date.now() - lastPinch > 400){
+        var cp = cometPos();
+        if (cometVisible() && Math.hypot(tap.x - cp.x, tap.y - cp.y) < 80){
+          openForm(cp.x, cp.y);
+        } else {
+          hideTips();
+          if (!panel.classList.contains('open')) hint.style.opacity = '1';
+        }
+      }
+      tap = null; pinch = null; pan = null;
+    } else if (pointers.size === 1){
+      if (wasPinch){ pinch = null; pan = null; lastPinch = Date.now(); }
+    }
   }
-  function smoothReset(){ fitHome(false); }
-  function toField(x, y){ return {x:(x - view.tx)/view.s, y:(y - view.ty)/view.s}; }
-  {
-    var pinch = null, panning = null, dragDist = 0;
-    function overUI(t){ return t.closest && t.closest('#panel, header, footer, #musicBtn, #callComet, .tip'); }
-    function closeTips(){ document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); }); }
-    document.addEventListener('touchstart', function(e){
-      stopAnim();
-      if (e.touches.length === 2 && !overUI(e.target)){
-        e.preventDefault(); closeTips();
-        var a = e.touches[0], b = e.touches[1];
-        var mid = {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2};
-        pinch = {
-          dist: Math.max(24, Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)),
-          s0: view.s,
-          wmid: {x:(mid.x - view.tx)/view.s, y:(mid.y - view.ty)/view.s}
-        };
-        panning = null;
-      } else if (e.touches.length === 1 && !overUI(e.target)){
-        panning = {x:e.touches[0].clientX, y:e.touches[0].clientY, tx:view.tx, ty:view.ty};
-        dragDist = 0;
-      }
-    }, {passive:false});
-    document.addEventListener('touchmove', function(e){
-      if (pinch && e.touches.length >= 2){
-        e.preventDefault();
-        var a = e.touches[0], b = e.touches[1];
-        var d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
-        view.s = Math.max(sMin(), Math.min(2.6, pinch.s0 * d / pinch.dist));
-        var mid = {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2};
-        view.tx = mid.x - pinch.wmid.x * view.s;
-        view.ty = mid.y - pinch.wmid.y * view.s;
-        clampView(); applyView();
-      } else if (panning && e.touches.length === 1){
-        e.preventDefault();
-        var t0 = e.touches[0];
-        var dx = t0.clientX - panning.x, dy = t0.clientY - panning.y;
-        dragDist = Math.max(dragDist, Math.hypot(dx, dy));
-        view.tx = panning.tx + dx; view.ty = panning.ty + dy;
-        clampView(); applyView();
-      }
-    }, {passive:false});
-    document.addEventListener('touchend', function(e){
-      if (pinch && e.touches.length < 2){
-        pinch = null;
-        if (e.touches.length === 1 && !overUI(e.target)){
-          panning = {x:e.touches[0].clientX, y:e.touches[0].clientY, tx:view.tx, ty:view.ty};
-        } else if (view.s < sMin()*1.12){ smoothReset(); }
-      }
-      if (panning && e.touches.length === 0){
-        panning = null;
-        if (view.s < sMin()*1.12) smoothReset();
-      }
-    });
-    /* мышь: колесо — приближение к курсору, зажатая кнопка — перелёт по небу */
-    canvas.addEventListener('wheel', function(e){
-      e.preventDefault(); stopAnim(); closeTips();
-      var k = Math.exp(-e.deltaY*0.0014);
-      var s1 = Math.max(sMin(), Math.min(2.6, view.s*k));
-      if (s1 === view.s) return;
-      var wx = (e.clientX - view.tx)/view.s, wy = (e.clientY - view.ty)/view.s;
-      view.tx = e.clientX - wx*s1; view.ty = e.clientY - wy*s1;
-      view.s = s1; clampView(); applyView();
-    }, {passive:false});
-    var mdrag = null;
-    canvas.addEventListener('pointerdown', function(e){
-      if (e.pointerType === 'mouse'){ mdrag = {x:e.clientX, y:e.clientY, tx:view.tx, ty:view.ty, moved:0}; }
-    });
-    addEventListener('pointermove', function(e){
-      if (mdrag && e.pointerType === 'mouse'){
-        var dx = e.clientX - mdrag.x, dy = e.clientY - mdrag.y;
-        mdrag.moved = Math.max(mdrag.moved, Math.hypot(dx, dy));
-        view.tx = mdrag.tx + dx; view.ty = mdrag.ty + dy;
-        clampView(); applyView();
-        if (mdrag.moved > 6) closeTips();
-      }
-    });
-    addEventListener('pointerup', function(){ mdrag = null; });
+  addEventListener('pointerup', endPointer);
+  addEventListener('pointercancel', endPointer);
+
+  /* десктоп: зажатая кнопка — перелёт по небу */
+  var dragD = null;
+  canvas.addEventListener('mousedown', function(e){
+    if (zscale > zFit + 0.01){ dragD = {x:e.clientX, y:e.clientY, tx:ztx, ty:zty}; sky.style.transition = 'none'; }
+  });
+  addEventListener('mouseup', function(){ if (dragD){ dragD = null; sky.style.transition = ''; } });
+  addEventListener('mousemove', function(e){
+    if (dragD){ ztx = dragD.tx + (e.clientX - dragD.x); zty = dragD.ty + (e.clientY - dragD.y); clampT(); applyZoom(); }
+  });
+  /* десктоп: колесо мыши — зум к курсору */
+  canvas.addEventListener('wheel', function(e){
+    e.preventDefault();
+    var nz = Math.max(zFit, Math.min(2.6, zscale * Math.exp(-e.deltaY * 0.0012)));
+    if (nz === zscale) return;
+    var wx = (e.clientX - W/2 - ztx)/zscale + SW/2;
+    var wy = (e.clientY - H/2 - zty)/zscale + SH/2;
+    zscale = nz;
+    ztx = e.clientX - W/2 - (wx - SW/2)*zscale;
+    zty = e.clientY - H/2 - (wy - SH/2)*zscale;
+    clampT(); applyZoom(); hideTips();
+  }, {passive:false});
+
+  function toField(x, y){
+    return {x:(x - W/2 - ztx)/zscale + SW/2, y:(y - H/2 - zty)/zscale + SH/2};
   }
-  /* зона звёзд в координатах мира: ниже шапки, выше гирлянды, с запасом по бокам */
   function safeZone(){
     var hdr = document.querySelector('header');
-    var hdrH = (hdr ? hdr.getBoundingClientRect().height : 200) + 18;
-    var topMin = hdrH / sMin();
-    var botMax = (H - 150) / sMin();
-    return {topMin: topMin, topMax: Math.max(topMin + 80, Math.min(botMax, WH*0.94)), botMax: botMax};
+    var topMin = (hdr ? hdr.getBoundingClientRect().height : 200) + 24;
+    return {topMin: topMin/H*SH, topMax: Math.max(topMin + 60, H - 165)/H*SH};
   }
   function starSpot(i){
     var s = Math.sin(i*127.1)*43758.5453; s = s - Math.floor(s);
     var s2 = Math.sin(i*311.7)*12543.123; s2 = s2 - Math.floor(s2);
     var z = safeZone();
-    return {left: (5 + s*90)/100*WW, top: z.topMin + s2*(z.topMax - z.topMin)};
+    return {left: (6 + s*88)/100*SW, top: z.topMin + s2*(z.topMax - z.topMin)};
   }
 
-  /* четыре формы и тёплая палитра: звёзды различаются, чтобы в небе не путаться.
-     Вид звезды зависит от её номера в небе — при перезагрузке не меняется. */
-  var STAR_SHAPES = [
-    '<path d="M12 1.5l2.6 6.6L21.5 9l-5.3 4.4L17.6 20.5 12 16.8 6.4 20.5 7.8 13.4 2.5 9l6.9-.9z" fill="C1"/><path d="M12 5.5l1.4 3.6L17 9.6l-2.8 2.3 1 3.8L12 13.9z" fill="C2"/>',
-    '<path d="M12 2l1.2 7.3L20 11l-6.8 1.7L12 20l-1.2-7.3L4 11l6.8-1.7z" fill="C1"/><path d="M12 6.2l.6 3.6 3.2.8-3.2.8-.6 3.6-.6-3.6-3.2-.8 3.2-.8z" fill="C2"/>',
-    '<path d="M12 1l2 8.2 7.6 2.8-7.6 2.8L12 23l-2-8.2L2.4 12l7.6-2.8z" fill="C1"/><path d="M12 6.5l1 4 3.5 1.5-3.5 1.5-1 4-1-4L7.5 12l3.5-1.5z" fill="C2"/>',
-    '<path d="M12 2.2l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5L12 17.2l-5.8 3-1.1-6.5L.4 9.1l6.5-1z" fill="C1"/><circle cx="12" cy="11" r="3.2" fill="C2"/>'
-  ];
-  var STAR_COLORS = [
-    ['#ffe9b8','#fff6de'], ['#ffd98f','#fff3d6'], ['#f5c76a','#ffe9b8'],
-    ['#ffdf9e','#fff6de'], ['#ffe2a8','#fff8ea'],
-    ['#cfe0ff','#eef4ff']  /* редкая холодная звезда */
+  function hash2(i, salt){
+    var s = Math.sin((i + 1) * 127.1 + salt * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  }
+  var STAR_PATHS = [
+    'M12 1.5l2.6 6.6L21.5 9l-5.3 4.4L17.6 20.5 12 16.8 6.4 20.5 7.8 13.4 2.5 9l6.9-.9z',
+    'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z',
+    'M12 1.8l1.6 8.6 8.6 1.6-8.6 1.6-1.6 8.6-1.6-8.6L2.4 12l8.6-1.6z',
+    'M12 1.2l2.7 7.1 7.1 2.7-7.1 2.7L12 20.8l-2.7-7.1L2.2 11l7.1-2.7z'
   ];
   function starSVG(i){
-    var r1 = Math.sin(i*97.13)*2453.71; r1 -= Math.floor(r1);
-    var r2 = Math.sin(i*57.7)*12357.3;  r2 -= Math.floor(r2);
-    var r3 = Math.sin(i*211.3)*97531.7; r3 -= Math.floor(r3);
-    var shape = STAR_SHAPES[Math.floor(r1*STAR_SHAPES.length) % STAR_SHAPES.length];
-    var pal = (r2 < 0.14) ? STAR_COLORS[5] : STAR_COLORS[Math.floor(r2*5)%5];
-    return '<svg viewBox="0 0 24 24" fill="none">' + shape.replace(/C1/g, pal[0]).replace(/C2/g, pal[1]) + '</svg>';
-  }
-  function starLook(i){
-    var r1 = Math.sin(i*17.91)*4391.23;  r1 -= Math.floor(r1);
-    var r2 = Math.sin(i*71.37)*15431.9;  r2 -= Math.floor(r2);
-    return { rot: (r1*50 - 25).toFixed(1), size: (0.85 + r2*0.3).toFixed(3) };
+    if (i === -1){
+      return '<svg viewBox="0 0 24 24" fill="none"><path d="' + STAR_PATHS[0] + '" fill="#ffe9b8"/><path d="M12 5.5l1.4 3.6L17 9.6l-2.8 2.3 1 3.8L12 13.9z" fill="#fff6de"/></svg>';
+    }
+    var warm = ['#ffe9b8','#ffd9a0','#ffecc9','#f7d6a8'], cold = '#cfe4ff';
+    var fill = (i % 7 === 5) ? cold : warm[i % warm.length];
+    var f = i % 4;
+    return '<svg viewBox="0 0 24 24" fill="none"><path d="' + STAR_PATHS[f] + '" fill="' + fill + '"/><path d="M12 6.5c.5 2 .8 3.5 2.4 5.5-1.6 1.4-2 3-2.4 5.5-.5-2.5-.9-4.1-2.4-5.5C11.2 10 11.5 8.5 12 6.5z" fill="#fff6de"/></svg>';
   }
   function makeTip(w){
     var tip = document.createElement('div');
@@ -421,19 +402,12 @@
   }
   function fitTip(tip){
     var r = tip.getBoundingClientRect();
-    var scale = view.s;
+    var scale = Math.max(zFit, zscale);
     var dx = 0;
     if (r.left < 8) dx = 8 - r.left;
     else if (r.right > innerWidth - 8) dx = (innerWidth - 8) - r.right;
     if (dx) tip.style.left = 'calc(50% + ' + (dx/scale).toFixed(1) + 'px)';
-    /* над звездой, но не накрывая шапку; если внизу тесно — остаёмся сверху */
-    var hdr = document.querySelector('header');
-    var topLimit = (hdr ? hdr.getBoundingClientRect().bottom : 8) + 8;
-    var below = (r.top < topLimit) && (r.bottom + 40 < innerHeight);
-    tip.classList.toggle('below', below);
-    var k = (1/scale).toFixed(3); /* плашка не растёт и не сжимается вместе с небом */
-    tip.style.transformOrigin = below ? '50% 0%' : '50% 100%';
-    tip.style.transform = 'translate(-50%,' + (below ? '22%' : '-115%') + ') scale(' + k + ')';
+    if (r.top < 8) tip.classList.add('below');
   }
   function attachTip(el, w){
     var tip = makeTip(w);
@@ -444,24 +418,11 @@
       if (!was){
         el.appendChild(tip);
         tip.classList.add('show');
-        fitTip(tip);
         requestAnimationFrame(function(){ requestAnimationFrame(function(){ fitTip(tip); }); });
       }
     });
   }
 
-  /* звёзды не сжимаются в точку и не разрастаются в тарелку:
-     на экране их размер меняется мягко, как s^0.45 */
-  function updateStarScale(){
-    var k = Math.pow(view.s, -0.45);
-    var nodes = sky.querySelectorAll('.star');
-    for (var n=0;n<nodes.length;n++){
-      var svg = nodes[n].firstChild;
-      if (svg && svg.dataset && svg.dataset.rot){
-        svg.style.transform = 'rotate(' + svg.dataset.rot + 'deg) scale(' + (svg.dataset.size*k).toFixed(3) + ')';
-      }
-    }
-  }
   function addStar(w, i, animate){
     var spot = starSpot(i);
     var el = document.createElement('button');
@@ -469,24 +430,42 @@
     el.type = 'button';
     el.setAttribute('aria-label', 'Пожелание: ' + w.text);
     el.innerHTML = starSVG(i);
-    var look = starLook(i);
-    var svg = el.firstChild;
-    svg.dataset.rot = look.rot; svg.dataset.size = look.size;
-    svg.style.transform = 'rotate(' + look.rot + 'deg) scale(' + look.size + ')';
+    el.style.setProperty('--rot', (hash2(i, 3) * 50 - 25).toFixed(1) + 'deg');
+    el.style.setProperty('--sz', (0.85 + hash2(i, 7) * 0.3).toFixed(2));
     el.style.left = Math.round(spot.left) + 'px';
     el.style.top  = Math.round(spot.top) + 'px';
-    el.dataset.wx = spot.left; el.dataset.wy = spot.top; el.dataset.idx = i;
     if (animate){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.remove('fly'); }); }); }
     attachTip(el, w);
     sky.appendChild(el);
   }
+
+  /* закреплённая звезда-послание от клуба */
+  var PINNED = {text:'Мы, команда «Кометы», загадали это небо для вас. Оставь пожелание или загадай своё желание, и пусть 2027 год принесёт каждому то, о чём мечтается. Спасибо, что ты здесь.', name:'Комета'};
+  function placePinned(el){
+    var z = safeZone();
+    el.style.left = Math.round(SW/2) + 'px';
+    el.style.top = Math.round(z.topMin + (z.topMax - z.topMin) * 0.10) + 'px';
+  }
+  function addPinned(){
+    var el = sky.querySelector('.star.pinned');
+    if (!el){
+      el = document.createElement('button');
+      el.className = 'star pinned'; el.type = 'button';
+      el.setAttribute('aria-label', 'Послание от команды «Кометы»');
+      el.innerHTML = starSVG(-1);
+      attachTip(el, PINNED);
+      sky.appendChild(el);
+    }
+    placePinned(el);
+  }
   function renderAll(){
-    var olds = sky.querySelectorAll('.star');
+    var olds = sky.querySelectorAll('.star:not(.pinned)');
     for (var k = 0; k < olds.length; k++) olds[k].remove();
     wishes.forEach(function(w,i){ addStar(w, i, false); });
+    if (PINNED) addPinned();
   }
   if (API_URL){
-    fetch(API_URL).then(function(r){ return r.json(); }).then(function(list){
+    fetch(API_URL + (API_URL.indexOf("?") > -1 ? "&" : "?") + "_=" + Date.now()).then(function(r){ return r.json(); }).then(function(list){
       wishes = (list || []).map(function(x){ return {text: String(x.text || ''), name: String(x.name || '')}; });
       renderAll(); updateCounter();
     }).catch(function(){
@@ -509,8 +488,8 @@
 
   /* подсказки сменяют друг друга по кругу */
   var hints = ['Коснись кометы, когда она пролетит мимо',
-               'Коснись любой звезды — прочитай пожелание'];
-  if (isTouch) hints.push('Разведите пальцы, чтобы приблизить, и сведите — увидеть всё небо целиком');
+               'Коснись любой звезды — прочитай пожелание',
+               'Сводите пальцы — увидеть всё небо целиком, разводите — приблизить'];
   var hintIdx = 0, hintTimer = null, hintHold = 0;
   function showHint(text){
     hint.style.opacity = '0';
@@ -547,16 +526,12 @@
     var el = document.createElement('button');
     el.className = 'star fly'; el.type = 'button';
     el.innerHTML = starSVG(i);
-    var look = starLook(i);
-    var svg = el.firstChild;
-    svg.dataset.rot = look.rot; svg.dataset.size = look.size;
-    svg.style.transform = 'rotate(' + look.rot + 'deg) scale(' + look.size + ')';
-    var start = pending || spot;
-    if (pending){ var fp = toField(pending.x, pending.y); el.style.left = Math.round(fp.x) + 'px'; el.style.top = Math.round(fp.y) + 'px'; }
-    else { el.style.left = Math.round(spot.left) + 'px'; el.style.top = Math.round(spot.top) + 'px'; }
-    el.dataset.wx = spot.left; el.dataset.wy = spot.top; el.dataset.idx = i;
+    el.style.setProperty('--rot', (hash2(i, 3) * 50 - 25).toFixed(1) + 'deg');
+    el.style.setProperty('--sz', (0.85 + hash2(i, 7) * 0.3).toFixed(2));
+    var start = pending ? toField(pending.x, pending.y) : spot;
+    el.style.left = Math.round(start.x) + 'px';
+    el.style.top  = Math.round(start.y) + 'px';
     sky.appendChild(el);
-    updateStarScale();
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
       el.style.left = Math.round(spot.left) + 'px'; el.style.top = Math.round(spot.top) + 'px'; el.classList.remove('fly');
     });});
@@ -567,33 +542,10 @@
     hintHold = Date.now() + 12000;
   });
 
-  /* позвать комету: мгновенный запуск полёта */
-  document.getElementById('callComet').addEventListener('click', function(){
-    comet.t = 0.05; comet.slow = true;
-    showHint(hints[0]);
-    hintHold = Date.now() + 12000;
-  });
-
-  /* клики по небу: комета или подсказка */
-  var downAt = null;
-  canvas.addEventListener('pointerdown', function(e){ downAt = {x:e.clientX, y:e.clientY}; });
-  canvas.addEventListener('click', function(e){
-    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 12) return; /* это было перетаскивание */
-    var q = toField(e.clientX, e.clientY);
-    var p = cometPos();
-    if (cometVisible() && Math.hypot(q.x - p.x, q.y - p.y) < 70/view.s){
-      openForm(p.x, p.y);
-    } else if (!panel.classList.contains('open')){
-      document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
-      if (!panel.classList.contains('open')) hint.style.opacity = '1';
-    }
-  });
-
   /* курсор-подсказка над кометой */
   canvas.addEventListener('pointermove', function(e){
-    var q = toField(e.clientX, e.clientY);
     var p = cometPos();
-    canvas.style.cursor = (cometVisible() && Math.hypot(q.x - p.x, q.y - p.y) < 70/view.s) ? 'pointer' : 'default';
+    canvas.style.cursor = (cometVisible() && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 80) ? 'pointer' : 'default';
   });
 
   /* отрисовка */
@@ -626,9 +578,7 @@
 
   function draw(ts){
     var t = ts/1000;
-    ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,W,H);
-    ctx.setTransform(view.s,0,0,view.s,view.tx,view.ty);
 
     /* звёзды */
     for (var i=0;i<stars.length;i++){
@@ -652,7 +602,7 @@
       for (var j=0;j<snow.length;j++){
         var f = snow[j];
         f.y += f.sp/60; f.x += f.dr*0.15;
-        if (f.y > WH+4){ f.y = -4; f.x = Math.random()*WW; }
+        if (f.y > H+4){ f.y = -4; f.x = Math.random()*W; }
         ctx.fillStyle = 'rgba(255,255,255,0.35)';
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
       }
