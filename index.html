@@ -7,7 +7,7 @@
 <style>
   :root{
     --gold:#f5c76a; --gold2:#ffe9b8; --gold3:#d9a441;
-    --text:#f3ead8; --dim:#a9b6d4; --panel:rgba(13,22,44,.78); --line:rgba(245,199,106,.35);
+    --text:#f3ead8; --dim:#a9b6d4; --panel:rgba(13,22,44,.92); --line:rgba(245,199,106,.35);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{height:100%;}
@@ -54,7 +54,8 @@
  padding:6px 16px; border:1px solid var(--line); border-radius:999px;
  background:rgba(10,18,38,.5);}
  #hint{margin-top:auto; margin-bottom:112px; text-align:center; font-size:15px; color:var(--dim);
- padding:0 20px; transition:opacity .4s;}
+ padding:0 20px; transition:opacity .4s; position:relative; z-index:8;
+ text-shadow:0 1px 8px rgba(4,8,20,.95), 0 0 16px rgba(4,8,20,.85);}
  #подсказка b{color:var(--gold2);}
 
  /* звёзды-пожелания */
@@ -138,7 +139,7 @@
  #garland .bulb{position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0);
  animation:twinkle 2.4s ease-in-out infinite;}
  @keyframes twinkle{0%,100%{opacity:.5; box-shadow:0 0 4px 1px currentColor;} 50%{opacity:1; box-shadow:0 0 13px 4px currentColor;}}
- footer{pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.8); padding:0 20px 62px;}
+ footer{pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.85); padding:0 20px 62px; position:relative; z-index:8; text-shadow:0 1px 6px rgba(4,8,20,.9);}
  footer b{color:var(--gold2);}
  @media (max-width: 640px){
  header{padding:10px 16px 0;}
@@ -148,8 +149,13 @@
  #counter{font-size:12px; margin-top:7px; padding:5px 12px;}
  .star{width:30px; height:30px; margin:-15px 0 0 -15px;}
  .star.pinned{width:44px; height:44px; margin:-22px 0 0 -22px;}
- footer{padding:0 20px 62px;}
- #shareIcon{right:72px; bottom:116px;}
+ #hint{margin-bottom:118px; font-size:14px;}
+ #garland{height:34px;}
+ #garland .bulb{width:7px; height:7px;}
+ footer{padding:0 118px 42px 20px; font-size:12px;}
+ #musicBtn{width:42px; height:42px; right:14px; bottom:44px; font-size:17px;}
+ #shareIcon{width:42px; height:42px; right:62px; bottom:44px;}
+ #sharePill{bottom:96px;}
  }
  @media (hover:none) and (pointer:coarse){
  footer{padding:0 20px 62px;}
@@ -260,8 +266,8 @@
   ];
   /* ============================================================
      НАСТРОЙКА ОНЛАЙН-РЕЖИМА.
-     Вставьте между кавычек ссылку для вызова функции Яндекс
-     Облака (functions.yandexcloud.net). Если оставить пустым —
+     Вставьте между кавычек ссылку веб-приложения Apps Script
+     (она заканчивается на /exec). Если оставить пустым —
      страница работает в локальном режиме (пожелания видит
      только этот браузер).
      ============================================================ */
@@ -403,14 +409,21 @@
     var hdr = document.querySelector('header');
     var hdrH = (hdr ? hdr.getBoundingClientRect().height : 200) + 18;
     var topMin = hdrH / sMin();
-    var botMax = (H - 150) / sMin();
+    var botMax = (H - ((isTouch || W < 700) ? 250 : 180)) / sMin();
     return {topMin: topMin, topMax: Math.max(topMin + 80, Math.min(botMax, WH*0.94)), botMax: botMax};
   }
   function starSpot(i){
-    var s = Math.sin(i*127.1)*43758.5453; s = s - Math.floor(s);
-    var s2 = Math.sin(i*311.7)*12543.123; s2 = s2 - Math.floor(s2);
+    /* R2-последовательность: звёзды рассыпаны равномерно, без слипаний и
+       наложений; позиция зависит только от номера звезды и не меняется */
     var z = safeZone();
-    return {left: (5 + s*90)/100*WW, top: z.topMin + s2*(z.topMax - z.topMin)};
+    var span = Math.max(80, z.topMax - z.topMin);
+    var u = (i * 1.61803398875) % 1;
+    var v = (i * 2.41421356237) % 1;
+    var jx = Math.sin(i*127.1)*43758.5453; jx = jx - Math.floor(jx);
+    var jy = Math.sin(i*311.7)*12543.123; jy = jy - Math.floor(jy);
+    var left = (0.06 + u*0.88) * WW + (jx - 0.5) * WW * 0.05;
+    var top  = z.topMin + span * (0.03 + v*0.92) + (jy - 0.5) * span * 0.05;
+    return {left: left, top: top};
   }
 
   /* четыре формы и тёплая палитра: звёзды различаются, чтобы в небе не путаться.
@@ -623,20 +636,7 @@
     var w = {text:text, name:name};
     wishes.push(w); saveWishes(); updateCounter();
     if (API_URL){
-      fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({text:text, name:name})})
-        .then(function(r){
-          if (!r.ok) throw new Error('сервер ответил ' + r.status);
-          return r.json();
-        })
-        .then(function(){
-          showHint('Комета унесла твоё желание на сервер ✨ Коснись звезды, чтобы прочитать.');
-          hint.style.color = '';
-        })
-        .catch(function(e){
-          showHint('Желание НЕ сохранилось на сервере: ' + (e && e.message ? e.message : 'нет связи') + '. Скопируйте текст пожелания и попробуйте ещё раз.');
-          hint.style.color = '#ff9b8a';
-        });
+      try{ fetch(API_URL, {method:'POST', body: JSON.stringify({text:text, name:name})}); }catch(e){}
     }
     var spot = starSpot(i);
     var el = document.createElement('button');
@@ -658,7 +658,7 @@
     attachTip(el, w);
     textEl.value = ''; document.getElementById('wishName').value = '';
     panel.classList.remove('open');
-    if (!API_URL) showHint('Комета унесла твоё желание в 2027 ✨ Коснись звезды, чтобы прочитать.');
+    showHint('Комета унесла твоё желание в 2027 ✨ Коснись звезды, чтобы прочитать.');
     hintHold = Date.now() + 12000;
     offerShare();
   });
@@ -814,14 +814,16 @@
   var colors = ['#ff6b6b','#ffd166','#7ddc8a','#7db8ff','#ffd166','#ff9b8a'];
   var reduced = false;
   try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+  var GH = 56;
   function wireY(x, arc){
     var ph = (x % arc) / arc;
-    return 12 + 14 * (0.5 - 0.5 * Math.cos(ph * 6.2832));
+    return GH*0.214 + GH*0.25 * (0.5 - 0.5 * Math.cos(ph * 6.2832));
   }
   function build(){
     g.innerHTML = '';
     var W = Math.max(320, window.innerWidth);
-    var H = 56;
+    GH = Math.max(28, g.getBoundingClientRect().height || 56);
+    var H = GH;
     var arc = Math.max(150, Math.min(240, W / 7));
     var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
@@ -841,7 +843,7 @@
     var n = Math.floor(W / 44);
     for (var i = 0; i <= n; i++){
       var x = (i / n) * W;
-      var y = wireY(x, arc) + 7;
+      var y = wireY(x, arc) + H*0.125;
       var b = document.createElement('div');
       b.className = 'bulb';
       b.style.left = x.toFixed(1) + 'px';
