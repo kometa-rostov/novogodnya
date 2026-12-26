@@ -154,7 +154,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
  #hint{margin-bottom:118px; font-size:14px;}
  #garland{height:34px;}
  #garland .bulb{width:7px; height:7px;}
- footer{position:fixed; left:0; right:0; bottom:54px; padding:0 16px; font-size:12px;}
+ footer{padding:0 16px 56px 16px; font-size:12px;}
  #musicBtn{right:14px; bottom:8px; width:40px; height:40px;}
  #shareIcon{right:62px; bottom:8px; width:40px; height:40px;}
  #sharePill{bottom:96px;}
@@ -509,31 +509,24 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     tip.style.transformOrigin = tip.classList.contains('below') ? '50% 0%' : '50% 100%';
     tip.style.transform = 'translate(-50%,' + (tip.classList.contains('below') ? '22%' : '-115%') + ') scale(' + k + ')';
   }
-    function attachTip(el, w){
+  function attachTip(el, w){
     var tip = makeTip(w);
-    var closeTimer = null;
-    function closeTip(){
-      tip.classList.remove('show');
-      el.style.zIndex = '';
-      document.body.classList.remove('tip-open');
-    }
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
       var was = tip.classList.contains('show');
       document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
-      document.querySelectorAll('.star').forEach(function(st){ if (st !== el) st.style.zIndex = ''; });
-      if (closeTimer){ clearTimeout(closeTimer); closeTimer = null; }
       if (!was){
+        /* на сенсорном экране звезда может быть мелкой в отдалённом небе — подлетаем;
+           на десктопе небо видно целиком, только открываем пожелание */
         el.appendChild(tip);
         tip.classList.add('show');
         el.style.zIndex = '45';
         document.body.classList.add('tip-open');
         requestAnimationFrame(function(){ requestAnimationFrame(function(){ fitTip(tip); }); });
-        closeTimer = setTimeout(closeTip, 7000);
+      } else {
+        el.style.zIndex = '';
+        document.body.classList.remove('tip-open');
       }
-    });
-    tip.addEventListener('click', function(ev){ ev.stopPropagation(); });
-  }
     });
   }
 
@@ -854,12 +847,6 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   requestAnimationFrame(draw);
   window.__cometa = {openForm: openForm, cometPos: cometPos, cometVisible: cometVisible};
 })();
-  document.addEventListener('click', function(ev){
-    if (ev.target.closest && ev.target.closest('.tip')) return;
-    document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
-    document.querySelectorAll('.star').forEach(function(st){ if (st.style.zIndex === '45') st.style.zIndex = ''; });
-    document.body.classList.remove('tip-open');
-  });
 </script>
 
 <div id="garland" aria-hidden="true"></div>
