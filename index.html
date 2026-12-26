@@ -154,18 +154,19 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
  #hint{margin-bottom:118px; font-size:14px;}
  #garland{height:34px;}
  #garland .bulb{width:7px; height:7px;}
- footer{padding:0 140px 42px 14px; font-size:12px;}
- #musicBtn{width:42px; height:42px; right:14px; bottom:44px; font-size:17px;}
- #shareIcon{width:42px; height:42px; right:62px; bottom:44px;}
+ footer{padding:0 16px 56px 16px; font-size:12px;}
+ #musicBtn{right:14px; bottom:8px; width:40px; height:40px;}
+ #shareIcon{right:62px; bottom:8px; width:40px; height:40px;}
  #sharePill{bottom:96px;}
   footer{padding:0 16px 96px 16px; font-size:12px;}
  #musicBtn{right:14px; bottom:44px; width:42px; height:42px;}
  #shareIcon{right:64px; bottom:44px; width:42px; height:42px;}
+  #garland{bottom:auto; top:0;}
  }
  @media (prefers-reduced-motion: reduce){
  *{transition:none !important; animation:none !important;}
  }
-.tip{background:rgba(13,22,44,.97) !important;}
+.tip{background:rgba(13,22,44,.97) !important; opacity:1 !important;}
 </style>
 </head>
 <body>
@@ -413,7 +414,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     var hdr = document.querySelector('header');
     var hdrH = (hdr ? hdr.getBoundingClientRect().height : 200) + 18;
     var topMin = hdrH / sMin();
-    var botMax = (H - ((isTouch || W < 700) ? 56 : 180)) / sMin();
+    var botMax = (H - ((isTouch || W < 700) ? 24 : 180)) / sMin();
     return {topMin: topMin, topMax: Math.max(topMin + 80, Math.min(botMax, WH*0.94)), botMax: botMax};
   }
     var placedSpots = [];
@@ -426,7 +427,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     var top0 = z.topMin + span*0.02, top1 = z.topMin + span*0.98;
     var frac = function(x){ return x - Math.floor(x); };
     var d0 = (mob ? 46 : 52) / s;
-    var placed = [];
+    var placed = [{left: WW*0.5, top: WH*0.33, big: true}];
     for (var i=0;i<((wishes && wishes.length) || 0);i++){
       var u = (i*1.61803398875)%1, v = (i*2.41421356237)%1;
       var jx = Math.sin(i*127.1)*43758.5453; jx -= Math.floor(jx);
@@ -439,7 +440,8 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
         var ok = true;
         for (var q=0;q<placed.length;q++){
           var dx = x-placed[q].left, dy = y-placed[q].top;
-          if (dx*dx+dy*dy < d*d){ ok = false; break; }
+                    var dd = d + (placed[q].big ? 34 : 0);
+          if (dx*dx+dy*dy < dd*dd){ ok = false; break; }
         }
         if (ok) best = {left:x, top:y};
         else if (t%10===9) d *= 0.82;
