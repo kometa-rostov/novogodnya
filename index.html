@@ -7,7 +7,7 @@
 <style>
   :root{
     --gold:#f5c76a; --gold2:#ffe9b8; --gold3:#d9a441;
-    --text:#f3ead8; --dim:#a9b6d4; --panel:rgba(13,22,44,.92); --line:rgba(245,199,106,.35);
+    --text:#f3ead8; --dim:#a9b6d4; --panel:rgba(13,22,44,.97); --line:rgba(245,199,106,.35);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{height:100%;}
@@ -139,7 +139,9 @@
  #garland .bulb{position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0);
  animation:twinkle 2.4s ease-in-out infinite;}
  @keyframes twinkle{0%,100%{opacity:.5; box-shadow:0 0 4px 1px currentColor;} 50%{opacity:1; box-shadow:0 0 13px 4px currentColor;}}
- footer{pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.85); padding:0 20px 62px; position:relative; z-index:8; text-shadow:0 1px 6px rgba(4,8,20,.9);}
+ footer{pointer-events:none; text-align:center; font-size:13px; color:rgba(169,182,212,.85); padding:0 20px 62px; position:relative; z-index:8; text-shadow:0 1px 6px rgba(4,8,20,.9); transition:opacity .4s;}
+body.tip-open #hint, body.tip-open footer{opacity:0;}
+body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{opacity:0; pointer-events:none;}
  footer b{color:var(--gold2);}
  @media (max-width: 640px){
  header{padding:10px 16px 0;}
@@ -152,7 +154,7 @@
  #hint{margin-bottom:118px; font-size:14px;}
  #garland{height:34px;}
  #garland .bulb{width:7px; height:7px;}
- footer{padding:0 118px 42px 20px; font-size:12px;}
+ footer{padding:0 140px 42px 14px; font-size:12px;}
  #musicBtn{width:42px; height:42px; right:14px; bottom:44px; font-size:17px;}
  #shareIcon{width:42px; height:42px; right:62px; bottom:44px;}
  #sharePill{bottom:96px;}
@@ -230,6 +232,7 @@
     if (!view) return;
     var s = sMin();
     view.s = s; view.tx = 0; view.ty = 0;
+    placedSpots = layoutSpots();
     /* пересадить звёзды в новую геометрию мира */
     var nodes = sky ? sky.querySelectorAll('.star') : [];
     for (var n=0;n<nodes.length;n++){
@@ -409,21 +412,49 @@
     var hdr = document.querySelector('header');
     var hdrH = (hdr ? hdr.getBoundingClientRect().height : 200) + 18;
     var topMin = hdrH / sMin();
-    var botMax = (H - ((isTouch || W < 700) ? 250 : 180)) / sMin();
+    var botMax = (H - ((isTouch || W < 700) ? 225 : 180)) / sMin();
     return {topMin: topMin, topMax: Math.max(topMin + 80, Math.min(botMax, WH*0.94)), botMax: botMax};
   }
-  function starSpot(i){
-    /* R2-последовательность: звёзды рассыпаны равномерно, без слипаний и
-       наложений; позиция зависит только от номера звезды и не меняется */
+    var placedSpots = [];
+  function layoutSpots(){
     var z = safeZone();
     var span = Math.max(80, z.topMax - z.topMin);
-    var u = (i * 1.61803398875) % 1;
-    var v = (i * 2.41421356237) % 1;
-    var jx = Math.sin(i*127.1)*43758.5453; jx = jx - Math.floor(jx);
-    var jy = Math.sin(i*311.7)*12543.123; jy = jy - Math.floor(jy);
-    var left = (0.06 + u*0.88) * WW + (jx - 0.5) * WW * 0.05;
-    var top  = z.topMin + span * (0.03 + v*0.92) + (jy - 0.5) * span * 0.05;
-    return {left: left, top: top};
+    var s = sMin();
+    var mob = (isTouch || W < 700);
+    var left0 = 0.07*WW, left1 = 0.93*WW;
+    var top0 = z.topMin + span*0.02, top1 = z.topMin + span*0.98;
+    var frac = function(x){ return x - Math.floor(x); };
+    var d0 = (mob ? 46 : 52) / s;
+    var placed = [];
+    for (var i=0;i<((wishes && wishes.length) || 0);i++){
+      var u = (i*1.61803398875)%1, v = (i*2.41421356237)%1;
+      var jx = Math.sin(i*127.1)*43758.5453; jx -= Math.floor(jx);
+      var jy = Math.sin(i*311.7)*12543.123; jy -= Math.floor(jy);
+      var d = d0, best = null;
+      for (var t=0;t<60 && !best;t++){
+        var x = left0 + (left1-left0)*frac(u + t*0.618);
+        var y = top0 + (top1-top0)*frac(v + t*0.382);
+        x += (jx-0.5)*d*0.3; y += (jy-0.5)*d*0.3;
+        var ok = true;
+        for (var q=0;q<placed.length;q++){
+          var dx = x-placed[q].left, dy = y-placed[q].top;
+          if (dx*dx+dy*dy < d*d){ ok = false; break; }
+        }
+        if (ok) best = {left:x, top:y};
+        else if (t%10===9) d *= 0.82;
+      }
+      if (!best) best = {left: left0+(left1-left0)*u, top: top0+(top1-top0)*v};
+      placed.push(best);
+    }
+    return placed;
+  }
+  function starSpot(i){
+    if (!placedSpots.length || i >= placedSpots.length) placedSpots = layoutSpots();
+    if (i < placedSpots.length) return placedSpots[i];
+    var z = safeZone();
+    var span = Math.max(80, z.topMax - z.topMin);
+    var u = (i*1.61803398875)%1, v = (i*2.41421356237)%1;
+    return {left: (0.06+u*0.88)*WW, top: z.topMin + span*(0.03+v*0.92)};
   }
 
   /* четыре формы и тёплая палитра: звёзды различаются, чтобы в небе не путаться.
@@ -486,7 +517,12 @@
            на десктопе небо видно целиком, только открываем пожелание */
         el.appendChild(tip);
         tip.classList.add('show');
+        el.style.zIndex = '45';
+        document.body.classList.add('tip-open');
         requestAnimationFrame(function(){ requestAnimationFrame(function(){ fitTip(tip); }); });
+      } else {
+        el.style.zIndex = '';
+        document.body.classList.remove('tip-open');
       }
     });
   }
@@ -621,11 +657,12 @@
     document.getElementById('err').textContent = '';
     document.getElementById('sharePill').classList.remove('show');
     panel.classList.add('open');
+    document.body.classList.add('form-open');
     document.getElementById('wishText').focus();
     hint.style.opacity = '0';
   }
   document.getElementById('closePanel').addEventListener('click', function(){
-    panel.classList.remove('open'); hint.style.opacity = '1';
+    panel.classList.remove('open'); document.body.classList.remove('form-open'); hint.style.opacity = '1';
   });
   document.getElementById('submitWish').addEventListener('click', function(){
     var textEl = document.getElementById('wishText');
@@ -658,6 +695,7 @@
     attachTip(el, w);
     textEl.value = ''; document.getElementById('wishName').value = '';
     panel.classList.remove('open');
+    document.body.classList.remove('form-open');
     showHint('Комета унесла твоё желание в 2027 ✨ Коснись звезды, чтобы прочитать.');
     hintHold = Date.now() + 12000;
     offerShare();
@@ -674,6 +712,7 @@
       openForm(p.x, p.y);
     } else if (!panel.classList.contains('open')){
       document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
+      document.body.classList.remove('tip-open');
       if (!panel.classList.contains('open')) hint.style.opacity = '1';
     }
   });
