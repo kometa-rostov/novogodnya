@@ -99,6 +99,8 @@
  #wishText{height:64px; resize:none;}
  #wishText:focus,#wishName:focus{outline:2px solid var(--gold); outline-offset:1px;}
  #err{min-height:18px; font-size:13px; color:#ff9b8a; margin-top:4px;}
+ .disclaimer{margin:8px 0 0; font-size:11px; line-height:1.4; color:#8fa3c8;}
+ .disclaimer a{color:#c9a35a; text-decoration:underline;}
  .row{display:flex; gap:10px; margin-top:6px;}
  button{font:inherit;}
  #submitWish{flex:1; background:linear-gradient(180deg,#ffe2a0,#e0a83f); color:#241a05; border:0;
@@ -143,6 +145,7 @@
 body.tip-open #hint, body.tip-open footer{opacity:0;}
 body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{opacity:0; pointer-events:none;}
  footer b{color:var(--gold2);}
+ footer a{pointer-events:auto; color:#c9a35a; text-decoration:underline; font-size:11px; white-space:nowrap;}
  @media (max-width: 640px){
  header{padding:10px 16px 0;}
  .emblem-wrap{width:64px; height:64px; margin-bottom:4px;}
@@ -180,7 +183,8 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     <p id="counter">В небе зажглось желаний: 0</p>
   </header>
   <p id="hint">Коснись кометы, когда она пролетит мимо</p>
-  <footer>Клуб адаптивного футбола «Комета» by АНСО «ДФК „Чемпионика-Ростов“»</footer>
+  <footer>Клуб адаптивного футбола «Комета» by АНСО «ДФК „Чемпионика-Ростов“»<br>
+ <a href="ВСТАВЬТЕ_ССЫЛКУ_НА_ФОРМУ" target="_blank" rel="noopener">Обратная связь</a> · <a href="privacy.html">Политика конфиденциальности</a></footer>
 </div>
 
 <button id="musicBtn" type="button" aria-label="Включить музыку"><span class="note">&#9835;</span></button>
@@ -192,8 +196,9 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
 <div id="panel" role="dialog" aria-label="Пожелание на общее небо">
   <label for="wishText">Твоё пожелание (до 80 знаков)</label>
   <textarea id="wishText" maxlength="80" placeholder="Например: пусть в новом году каждый забьёт свой гол"></textarea>
-  <label for="wishName">Твоё имя (необязательно)</label>
+  <label for="wishName">Подпись (необязательно)</label>
   <input id="wishName" maxlength="30" placeholder="Анонимно, если не оставить">
+  <p class="disclaimer">Отправляя желание, вы соглашаетесь с его публикацией. Пожалуйста, не указывайте личные данные — по просьбе удалим: <a href="ВСТАВЬТЕ_ССЫЛКУ_НА_ФОРМУ" target="_blank" rel="noopener">обратная связь</a></p>
   <div id="err"></div>
   <div class="row">
     <button id="submitWish" type="button">Загадать</button>
