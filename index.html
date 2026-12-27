@@ -22,6 +22,7 @@
     overflow:hidden;
   }
   #sky{position:fixed; inset:0; display:block; touch-action:none;}
+  #cometLayer{position:fixed; inset:0; pointer-events:none; z-index:11;}
 
   /* снежные сугробы внизу */
   .drift{position:fixed; left:-10%; right:-10%; bottom:-4vh; height:14vh; pointer-events:none; z-index:1;}
@@ -194,14 +195,31 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   .secret-star__glow{
     position:relative; font-size:64px; line-height:1;
     color:#f5d98b;
-    text-shadow:0 0 30px rgba(245,217,139,.85), 0 0 52px rgba(245,217,139,.45),
-                0 0 14px rgba(196,227,255,.55);
+    text-shadow:0 0 30px rgba(245,217,139,.95), 0 0 56px rgba(245,217,139,.6),
+                0 0 18px rgba(196,227,255,.65);
     animation:secretPulse 3s ease-in-out infinite, secretShimmer 5s ease-in-out infinite;
   }
+  .secret-star__glow::before{
+    content:''; position:absolute; left:50%; top:50%;
+    width:230px; height:230px; margin:-115px 0 0 -115px; border-radius:50%;
+    background:radial-gradient(circle,
+      rgba(18,26,54,.9) 0%, rgba(18,26,54,.84) 38%,
+      rgba(18,26,54,.5) 66%, transparent 78%);
+    z-index:-1; pointer-events:none;
+  }
   .secret-star__message{
-    position:relative; max-width:320px; text-align:center;
+    position:relative; max-width:340px; text-align:center;
+    background:rgba(13,22,44,.94);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    border:1px solid rgba(245,217,139,.45); border-radius:14px;
+    padding:14px 18px;
     font-size:17px; line-height:1.5; color:#f0e6d2;
     text-shadow:0 1px 8px rgba(4,8,20,.95), 0 0 18px rgba(245,217,139,.25);
+    box-shadow:0 8px 30px rgba(0,0,0,.5), 0 0 26px rgba(245,217,139,.14);
+  }
+  @media (max-width: 640px){
+    .secret-star__message{max-width:min(300px, calc(100vw - 48px));
+      font-size:15.5px; padding:12px 14px;}
   }
   @keyframes secretPulse{0%,100%{transform:scale(1);} 50%{transform:scale(1.08);}}
   @keyframes raysSpin{from{transform:rotate(0deg);} to{transform:rotate(360deg);}}
@@ -217,7 +235,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     border-radius:999px; padding:10px 18px;
     font-size:15px; color:#f5e9c8; letter-spacing:.02em; white-space:nowrap;
     opacity:0; transition:opacity 1.2s ease, transform 1.2s ease;
-    pointer-events:none; z-index:6;
+    pointer-events:none; z-index:12;
     text-shadow:0 1px 6px rgba(4,8,20,.9);
     box-shadow:0 0 24px rgba(245,217,139,.15);
   }
@@ -251,6 +269,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
  <a href="https://forms.yandex.ru/u/6b3012eb90290215d96b339e" target="_blank" rel="noopener">Обратная связь</a> · <a href="privacy.html">Политика конфиденциальности</a></footer>
 </div>
 
+<canvas id="cometLayer" aria-hidden="true"></canvas>
 <button id="musicBtn" type="button" aria-label="Включить музыку"><span class="note">&#9835;</span></button>
 <audio id="bgm" src="kometa-music.mp3" loop preload="auto"></audio>
 
@@ -274,12 +293,15 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
 (function(){
   var canvas = document.getElementById('sky');
   var ctx = canvas.getContext('2d');
+  var cometCanvas = document.getElementById('cometLayer');
+  var cctx = cometCanvas.getContext('2d');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   var W, H, WW, WH, FACT, stars = [], snow = [], sparkles = [];
 
   function resize(){
     W = canvas.width = innerWidth; H = canvas.height = innerHeight;
+    cometCanvas.width = W; cometCanvas.height = H;
     /* небо-мир больше экрана: на телефоне в 2.2 раза, на десктопе в 1.6 */
     FACT = (isTouch || innerWidth < 700) ? 2.2 : 1.6;
     WW = W * FACT; WH = H * FACT;
@@ -827,11 +849,13 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   }
 
   /* ===== Магическая ночь: 31 декабря и 1 января ===== */
-  var MAGIC_TEST = '12-27'; /* ТЕСТ: праздник включён прямо сейчас, чтобы вы увидели комету. После одобрения кавычки опустеют и праздник будет жить только 31.12 и 1.01 */
+  /* Праздник: 31 декабря с 18:00 до 23:59 1 января — по часам гостя */
   function isMagicNight(){
-    if (MAGIC_TEST) return true;
-    var d = new Date(), m = d.getMonth(), day = d.getDate();
-    return (m === 11 && day === 31) || (m === 0 && day === 1);
+    var d = new Date(); /* местное время гостя: у каждого своя полночь */
+    var m = d.getMonth(), day = d.getDate(), t = d.getHours() * 60 + d.getMinutes();
+    if (m === 11 && day === 31) return t >= 18 * 60; /* 31.12 — с 18:00 */
+    if (m === 0 && day === 1) return true;           /* 1.01 — до 23:59, потом ночь уходит */
+    return false;
   }
 
   (function magicNightPlaque(){
@@ -842,6 +866,24 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     document.body.appendChild(el);
     setTimeout(function(){ el.classList.add('magic-night--visible'); }, 2000);
   })();
+
+/* комета теперь над звёздами: тап по ней ловим до звёзд и прочего */
+  var dTap = null;
+  document.addEventListener('pointerdown', function(e){ dTap = {x:e.clientX, y:e.clientY}; }, true);
+  document.addEventListener('click', function(e){
+    if (!cometVisible()) return;
+    var t = e.target;
+    var onStar = t.closest && t.closest('.star');
+    if (t !== canvas && !onStar) return; /* кнопки, форма и прочее — не наша забота */
+    if (dTap && Math.hypot(e.clientX - dTap.x, e.clientY - dTap.y) > 12) return; /* это было перетаскивание */
+    var q = toField(e.clientX, e.clientY);
+    var p = cometPos();
+    if (Math.hypot(q.x - p.x, q.y - p.y) < 70/view.s){
+      if (onCometCaught(p)) { e.stopPropagation(); return; }
+      openForm(p.x, p.y);
+      e.stopPropagation();
+    }
+  }, true);
 
   /* клики по небу: комета или подсказка */
   var downAt = null;
@@ -868,7 +910,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   });
 
   /* отрисовка */
-  function drawTail(p, magic){
+  function drawTail(g, p, magic){
     var pts = [];
     var NK = magic ? 46 : 22, STEP = magic ? 0.0038 : 0.006;
     for (var k=0;k<=NK;k++){
@@ -894,15 +936,15 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
       {w:3,  a:0.9}
     ];
     gold.forEach(function(L){
-      var grad = ctx.createLinearGradient(p.x, p.y, end.x, end.y);
+      var grad = g.createLinearGradient(p.x, p.y, end.x, end.y);
       grad.addColorStop(0, 'rgba(255,240,200,' + L.a + ')');
       grad.addColorStop(0.45, 'rgba(248,196,102,' + (L.a*0.55).toFixed(3) + ')');
       grad.addColorStop(1, 'rgba(245,199,106,0)');
-      ctx.strokeStyle = grad; ctx.lineWidth = L.w; ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.stroke();
+      g.strokeStyle = grad; g.lineWidth = L.w; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      for (var i=1;i<pts.length;i++) g.lineTo(pts[i].x, pts[i].y);
+      g.stroke();
     });
     /* серебристо-голубая лента над золотым хвостом */
     if (magic){
@@ -913,15 +955,15 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
         {w:3.5, a:0.9}
       ];
       blue.forEach(function(L){
-        var grad = ctx.createLinearGradient(p.x + ox*OFF, p.y + oy*OFF, end.x + ox*OFF, end.y + oy*OFF);
+        var grad = g.createLinearGradient(p.x + ox*OFF, p.y + oy*OFF, end.x + ox*OFF, end.y + oy*OFF);
         grad.addColorStop(0, 'rgba(220,238,255,' + L.a + ')');
         grad.addColorStop(0.5, 'rgba(150,195,255,' + (L.a*0.5).toFixed(3) + ')');
         grad.addColorStop(1, 'rgba(150,195,255,0)');
-        ctx.strokeStyle = grad; ctx.lineWidth = L.w; ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x + ox*OFF, pts[0].y + oy*OFF);
-        for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i].x + ox*OFF, pts[i].y + oy*OFF);
-        ctx.stroke();
+        g.strokeStyle = grad; g.lineWidth = L.w; g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(pts[0].x + ox*OFF, pts[0].y + oy*OFF);
+        for (var i=1;i<pts.length;i++) g.lineTo(pts[i].x + ox*OFF, pts[i].y + oy*OFF);
+        g.stroke();
       });
     }
   }
@@ -931,6 +973,9 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,W,H);
     ctx.setTransform(view.s,0,0,view.s,view.tx,view.ty);
+    cctx.setTransform(1,0,0,1,0,0);
+    cctx.clearRect(0,0,W,H);
+    cctx.setTransform(view.s,0,0,view.s,view.tx,view.ty);
 
     /* звёзды */
     for (var i=0;i<stars.length;i++){
@@ -972,7 +1017,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     }
     if (cometVisible()){
       var p = cometPos();
-      drawTail(p, magic);
+      drawTail(cctx, p, magic);
 
       /* искры за головой */
       if (!reduced && sparkles.length < (magic ? 420 : 240)){
@@ -991,37 +1036,37 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
         var sp = sparkles[k];
         sp.x += sp.vx; sp.y += sp.vy; sp.life -= sp.decay;
         if (sp.life <= 0){ sparkles.splice(k,1); continue; }
-        ctx.fillStyle = 'rgba(' + (sp.col || '255,224,150') + ',' + (sp.life*0.8).toFixed(2) + ')';
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r*sp.life, 0, 6.28); ctx.fill();
+        cctx.fillStyle = 'rgba(' + (sp.col || '255,224,150') + ',' + (sp.life*0.8).toFixed(2) + ')';
+        cctx.beginPath(); cctx.arc(sp.x, sp.y, sp.r*sp.life, 0, 6.28); cctx.fill();
       }
 
       /* голова: трёхслойное свечение + крест-блеск */
-      var g1 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 40);
+      var g1 = cctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 40);
       g1.addColorStop(0, 'rgba(255,240,200,0.55)');
       g1.addColorStop(1, 'rgba(255,240,200,0)');
-      ctx.fillStyle = g1;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 40, 0, 6.28); ctx.fill();
+      cctx.fillStyle = g1;
+      cctx.beginPath(); cctx.arc(p.x, p.y, 40, 0, 6.28); cctx.fill();
       if (magic){
-        var g0 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 78);
+        var g0 = cctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 78);
         g0.addColorStop(0, 'rgba(165,205,255,0.38)');
         g0.addColorStop(1, 'rgba(165,205,255,0)');
-        ctx.fillStyle = g0;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 78, 0, 6.28); ctx.fill();
+        cctx.fillStyle = g0;
+        cctx.beginPath(); cctx.arc(p.x, p.y, 78, 0, 6.28); cctx.fill();
       }
-      var g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16);
+      var g2 = cctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16);
       g2.addColorStop(0, 'rgba(255,248,230,0.95)');
       g2.addColorStop(1, 'rgba(255,236,190,0)');
-      ctx.fillStyle = g2;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, 6.28); ctx.fill();
-      ctx.fillStyle = '#fff8e6';
-      ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, 6.28); ctx.fill();
+      cctx.fillStyle = g2;
+      cctx.beginPath(); cctx.arc(p.x, p.y, 16, 0, 6.28); cctx.fill();
+      cctx.fillStyle = '#fff8e6';
+      cctx.beginPath(); cctx.arc(p.x, p.y, 5.5, 0, 6.28); cctx.fill();
       if (!reduced){
         var fl2 = 12 + Math.sin(t*7)*3;
-        ctx.strokeStyle = 'rgba(255,248,230,0.75)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(p.x - fl2, p.y); ctx.lineTo(p.x + fl2, p.y);
-        ctx.moveTo(p.x, p.y - fl2); ctx.lineTo(p.x, p.y + fl2);
-        ctx.stroke();
+        cctx.strokeStyle = 'rgba(255,248,230,0.75)'; cctx.lineWidth = 1.4; cctx.lineCap = 'round';
+        cctx.beginPath();
+        cctx.moveTo(p.x - fl2, p.y); cctx.lineTo(p.x + fl2, p.y);
+        cctx.moveTo(p.x, p.y - fl2); cctx.lineTo(p.x, p.y + fl2);
+        cctx.stroke();
       }
     }
     requestAnimationFrame(draw);
