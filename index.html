@@ -170,48 +170,66 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   /* ===== Пасхалка: особая звезда ===== */
   .secret-star{
     position:fixed; inset:0; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:18px;
+    align-items:center; justify-content:center; gap:20px;
     opacity:0; pointer-events:none; transition:opacity 1.5s ease; z-index:1000;
   }
   .secret-star--visible{opacity:1;}
+  .secret-star__rays{
+    position:absolute; left:50%; top:50%; width:340px; height:340px;
+    margin:-170px 0 0 -170px; border-radius:50%;
+    background:
+      conic-gradient(from 0deg,
+        rgba(245,217,139,.22) 0deg, transparent 14deg, transparent 46deg,
+        rgba(190,225,255,.20) 60deg, transparent 74deg, transparent 106deg,
+        rgba(245,217,139,.22) 120deg, transparent 134deg, transparent 166deg,
+        rgba(190,225,255,.20) 180deg, transparent 194deg, transparent 226deg,
+        rgba(245,217,139,.22) 240deg, transparent 254deg, transparent 286deg,
+        rgba(190,225,255,.20) 300deg, transparent 314deg, transparent 346deg,
+        rgba(245,217,139,.22) 360deg);
+    -webkit-mask:radial-gradient(circle, black 0%, transparent 68%);
+    mask:radial-gradient(circle, black 0%, transparent 68%);
+    animation:raysSpin 26s linear infinite;
+    pointer-events:none;
+  }
   .secret-star__glow{
-    font-size:64px; color:#f5d98b; line-height:1;
-    text-shadow:0 0 30px rgba(245,217,139,.8);
-    animation:secretPulse 3s ease-in-out infinite;
+    position:relative; font-size:64px; line-height:1;
+    color:#f5d98b;
+    text-shadow:0 0 30px rgba(245,217,139,.85), 0 0 52px rgba(245,217,139,.45),
+                0 0 14px rgba(196,227,255,.55);
+    animation:secretPulse 3s ease-in-out infinite, secretShimmer 5s ease-in-out infinite;
   }
   .secret-star__message{
-    max-width:320px; text-align:center;
+    position:relative; max-width:320px; text-align:center;
     font-size:17px; line-height:1.5; color:#f0e6d2;
-    text-shadow:0 1px 8px rgba(4,8,20,.95);
+    text-shadow:0 1px 8px rgba(4,8,20,.95), 0 0 18px rgba(245,217,139,.25);
   }
   @keyframes secretPulse{0%,100%{transform:scale(1);} 50%{transform:scale(1.08);}}
+  @keyframes raysSpin{from{transform:rotate(0deg);} to{transform:rotate(360deg);}}
+  @keyframes secretShimmer{
+    0%,100%{color:#f5d98b;}
+    50%{color:#d9ecff;}
+  }
+
+  /* ===== Плашка магической ночи ===== */
+  .magic-night{
+    position:fixed; left:50%; bottom:170px; transform:translateX(-50%) translateY(8px);
+    background:rgba(10,16,38,.55); border:1px solid rgba(245,217,139,.35);
+    border-radius:999px; padding:10px 18px;
+    font-size:15px; color:#f5e9c8; letter-spacing:.02em; white-space:nowrap;
+    opacity:0; transition:opacity 1.2s ease, transform 1.2s ease;
+    pointer-events:none; z-index:6;
+    text-shadow:0 1px 6px rgba(4,8,20,.9);
+    box-shadow:0 0 24px rgba(245,217,139,.15);
+  }
+  @media (max-width: 640px){
+    .magic-night{bottom:168px; padding:7px 14px; font-size:13.5px; letter-spacing:0;
+      box-shadow:0 0 18px rgba(245,217,139,.12);}
+  }
+  .magic-night--visible{opacity:1; transform:translateX(-50%) translateY(0);}
   @media (prefers-reduced-motion: reduce){
     .secret-star__glow{animation:none;}
+    .secret-star__rays{animation:none;}
   }
-
-  /* ===== Пасхалка: магическая ночь ===== */
-  .magic-night{
-    position: fixed;
-    left: 50%;
-    bottom: 96px;
-    transform: translateX(-50%) translateY(8px);
-    padding: 10px 18px;
-    border-radius: 999px;
-    background: rgba(20, 26, 48, .72);
-    border: 1px solid rgba(245, 199, 106, .45);
-    color: #ffe9b8;
-    font-size: 15px;
-    letter-spacing: .02em;
-    text-align: center;
-    max-width: min(92vw, 420px);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 1.4s ease, transform 1.4s ease;
-    box-shadow: 0 0 24px rgba(245, 199, 106, .18);
-    z-index: 900;
-  }
-  .magic-night--show{ opacity: 1; transform: translateX(-50%) translateY(0); }
-
 </style>
 </head>
 <body>
@@ -298,10 +316,6 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   addEventListener('resize', resize); resize();
 
   /* комета: параметрический полёт по мягкой дуге */
-    /* ===== Пасхалка: магическая ночь ===== */
-  var _nd = new Date();
-  var magicNight = (_nd.getMonth() === 11 && _nd.getDate() === 31) ||
-                   (_nd.getMonth() === 0 && _nd.getDate() === 1);
   var comet = {t:-0.15, slow:false};
   function cometPos(tt){
     var t = (tt === undefined) ? comet.t : tt;
@@ -770,19 +784,22 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   let cometCatches = 0;
   let easterEggShown = false;
 
-  function onCometCaught(){
-    if (easterEggShown) return;
+  function onCometCaught(catchPos){
+    if (easterEggShown) return false;
     cometCatches += 1;
     if (cometCatches >= EASTER_EGG_CATCHES){
       easterEggShown = true;
-      showSecretStar();
+      showSecretStar(catchPos);
+      return true; /* форма откроется, когда послание погаснет */
     }
+    return false;
   }
 
-  function showSecretStar(){
+  function showSecretStar(pos){
     const star = document.createElement('div');
     star.className = 'secret-star';
     star.innerHTML = `
+      <div class="secret-star__rays"></div>
       <div class="secret-star__glow">★</div>
       <div class="secret-star__message">
         Эту звезду загадала та, кто зажгла это небо.<br>
@@ -791,7 +808,40 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     `;
     document.body.appendChild(star);
     requestAnimationFrame(() => star.classList.add('secret-star--visible'));
+
+    let done = false;
+    function finish(){
+      if (done) return; done = true;
+      clearTimeout(timer);
+      document.removeEventListener('pointerdown', onTap);
+      star.classList.remove('secret-star--visible');
+      setTimeout(function(){
+        star.remove();
+        openForm(pos.x, pos.y);
+      }, 1500); /* ждём, пока послание растает (1.5с переход) */
+    }
+    /* само гаснет через 5.2с, или раньше — по первому касанию */
+    const timer = setTimeout(finish, 5200);
+    const onTap = function(){ finish(); };
+    document.addEventListener('pointerdown', onTap);
   }
+
+  /* ===== Магическая ночь: 31 декабря и 1 января ===== */
+  var MAGIC_TEST = '12-27'; /* ТЕСТ: праздник включён прямо сейчас, чтобы вы увидели комету. После одобрения кавычки опустеют и праздник будет жить только 31.12 и 1.01 */
+  function isMagicNight(){
+    if (MAGIC_TEST) return true;
+    var d = new Date(), m = d.getMonth(), day = d.getDate();
+    return (m === 11 && day === 31) || (m === 0 && day === 1);
+  }
+
+  (function magicNightPlaque(){
+    if (!isMagicNight()) return;
+    var el = document.createElement('div');
+    el.className = 'magic-night';
+    el.textContent = 'Сейчас — тот самый момент. Загадай \u2728';
+    document.body.appendChild(el);
+    setTimeout(function(){ el.classList.add('magic-night--visible'); }, 2000);
+  })();
 
   /* клики по небу: комета или подсказка */
   var downAt = null;
@@ -801,7 +851,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     var q = toField(e.clientX, e.clientY);
     var p = cometPos();
     if (cometVisible() && Math.hypot(q.x - p.x, q.y - p.y) < 70/view.s){
-      onCometCaught();
+      if (onCometCaught(p)) return;
       openForm(p.x, p.y);
     } else if (!panel.classList.contains('open')){
       document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
@@ -818,24 +868,35 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   });
 
   /* отрисовка */
-  function drawTail(p){
+  function drawTail(p, magic){
     var pts = [];
-    for (var k=0;k<=22;k++){
-      var tt = comet.t - k*0.006;
+    var NK = magic ? 46 : 22, STEP = magic ? 0.0038 : 0.006;
+    for (var k=0;k<=NK;k++){
+      var tt = comet.t - k*STEP;
       if (tt < -0.12) break;
       pts.push(cometPos(tt));
     }
     if (pts.length < 2) return;
     var end = pts[pts.length-1];
-    var layers = [
+    /* перпендикуляр «вверх» от направления хвоста */
+    var dx = end.x - p.x, dy = end.y - p.y;
+    var dl = Math.hypot(dx,dy) || 1;
+    var ox = dy/dl, oy = -dx/dl;
+    /* золотая часть хвоста */
+    var gold = magic ? [
+      {w:36, a:0.22},
+      {w:24, a:0.45},
+      {w:13, a:0.85},
+      {w:5,  a:1}
+    ] : [
       {w:16, a:0.14},
       {w:8,  a:0.38},
       {w:3,  a:0.9}
     ];
-    layers.forEach(function(L){
+    gold.forEach(function(L){
       var grad = ctx.createLinearGradient(p.x, p.y, end.x, end.y);
-      grad.addColorStop(0, 'rgba(255,236,190,' + L.a + ')');
-      grad.addColorStop(0.45, 'rgba(245,199,106,' + (L.a*0.55).toFixed(3) + ')');
+      grad.addColorStop(0, 'rgba(255,240,200,' + L.a + ')');
+      grad.addColorStop(0.45, 'rgba(248,196,102,' + (L.a*0.55).toFixed(3) + ')');
       grad.addColorStop(1, 'rgba(245,199,106,0)');
       ctx.strokeStyle = grad; ctx.lineWidth = L.w; ctx.lineCap = 'round';
       ctx.beginPath();
@@ -843,6 +904,26 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
       for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.stroke();
     });
+    /* серебристо-голубая лента над золотым хвостом */
+    if (magic){
+      var OFF = 13;
+      var blue = [
+        {w:20,  a:0.28},
+        {w:9,   a:0.55},
+        {w:3.5, a:0.9}
+      ];
+      blue.forEach(function(L){
+        var grad = ctx.createLinearGradient(p.x + ox*OFF, p.y + oy*OFF, end.x + ox*OFF, end.y + oy*OFF);
+        grad.addColorStop(0, 'rgba(220,238,255,' + L.a + ')');
+        grad.addColorStop(0.5, 'rgba(150,195,255,' + (L.a*0.5).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(150,195,255,0)');
+        ctx.strokeStyle = grad; ctx.lineWidth = L.w; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x + ox*OFF, pts[0].y + oy*OFF);
+        for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i].x + ox*OFF, pts[i].y + oy*OFF);
+        ctx.stroke();
+      });
+    }
   }
 
   function draw(ts){
@@ -880,25 +961,29 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     }
 
     /* комета */
+    var magic = isMagicNight();
     if (!reduced){
       var dt = Math.min(0.05, (ts - (comet.last || ts)) / 1000);
       comet.last = ts;
-      comet.t += dt / (comet.slow ? 24 : (magicNight ? 8 : 13));
+      comet.t += dt / (comet.slow ? 24 : (magic ? 8 : 13));
       if (comet.t > 1.25){ comet.t = -0.35; comet.slow = false; }
     } else {
       comet.t = 0.55;
     }
     if (cometVisible()){
       var p = cometPos();
-      drawTail(p);
+      drawTail(p, magic);
 
       /* искры за головой */
-      if (!reduced && sparkles.length < 240){
-        for (var q=0;q<2;q++){
+      if (!reduced && sparkles.length < (magic ? 420 : 240)){
+        var per = magic ? 6 : 2;
+        for (var q=0;q<per;q++){
           sparkles.push({
-            x: p.x + (Math.random()-0.5)*8, y: p.y + (Math.random()-0.5)*8,
-            vx: -(0.6+Math.random()*1.4), vy: (Math.random()-0.2)*0.8,
-            life: 1, decay: 0.018+Math.random()*0.02, r: 0.8+Math.random()*1.8
+            x: p.x + (Math.random()-0.5)*10, y: p.y + (Math.random()-0.5)*10,
+            vx: -(0.6+Math.random()*(magic?2.6:1.4)), vy: (Math.random()-0.2)*0.9,
+            life: 1, decay: 0.016+Math.random()*0.02,
+            r: (0.8+Math.random()*1.8)*(magic?1.35:1),
+            col: magic ? (Math.random()<0.45 ? '185,218,255' : '255,224,150') : '255,224,150'
           });
         }
       }
@@ -906,7 +991,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
         var sp = sparkles[k];
         sp.x += sp.vx; sp.y += sp.vy; sp.life -= sp.decay;
         if (sp.life <= 0){ sparkles.splice(k,1); continue; }
-        ctx.fillStyle = 'rgba(255,224,150,' + (sp.life*0.8).toFixed(2) + ')';
+        ctx.fillStyle = 'rgba(' + (sp.col || '255,224,150') + ',' + (sp.life*0.8).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r*sp.life, 0, 6.28); ctx.fill();
       }
 
@@ -916,6 +1001,13 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
       g1.addColorStop(1, 'rgba(255,240,200,0)');
       ctx.fillStyle = g1;
       ctx.beginPath(); ctx.arc(p.x, p.y, 40, 0, 6.28); ctx.fill();
+      if (magic){
+        var g0 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 78);
+        g0.addColorStop(0, 'rgba(165,205,255,0.38)');
+        g0.addColorStop(1, 'rgba(165,205,255,0)');
+        ctx.fillStyle = g0;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 78, 0, 6.28); ctx.fill();
+      }
       var g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16);
       g2.addColorStop(0, 'rgba(255,248,230,0.95)');
       g2.addColorStop(1, 'rgba(255,236,190,0)');
@@ -935,14 +1027,6 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
-    /* ===== Пасхалка: магическая ночь — сообщение ===== */
-  if (magicNight){
-    var magicMsg = document.createElement('div');
-    magicMsg.className = 'magic-night';
-    magicMsg.textContent = 'Сейчас — тот самый момент. Загадай \u2728';
-    document.body.appendChild(magicMsg);
-    setTimeout(function(){ magicMsg.classList.add('magic-night--show'); }, 2600);
-  }
   window.__cometa = {openForm: openForm, cometPos: cometPos, cometVisible: cometVisible};
 })();
 </script>
