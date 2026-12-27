@@ -293,6 +293,12 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
 (function(){
   var canvas = document.getElementById('sky');
   var ctx = canvas.getContext('2d');
+
+  /* Цели Яндекс.Метрики: события для отчёта «Конверсии» */
+  var YM_ID = 115659374;
+  function metrikaGoal(name){
+    if (window.ym){ try{ window.ym(YM_ID, 'reachGoal', name); }catch(e){} }
+  }
   var cometCanvas = document.getElementById('cometLayer');
   var cctx = cometCanvas.getContext('2d');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -739,6 +745,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   }
   function shareSky(){
     var url = location.href.split('#')[0];
+    metrikaGoal('share_click');
     if (navigator.share){
       navigator.share({title:'Новогодняя комета желаний', text:SHARE_TEXT, url:url}).catch(function(){});
     } else if (navigator.clipboard && navigator.clipboard.writeText){
@@ -772,6 +779,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     var i = wishes.length;
     var w = {text:text, name:name};
     wishes.push(w); saveWishes(); updateCounter();
+    metrikaGoal('wish_sent');
     if (API_URL){
       try{ fetch(API_URL, {method:'POST', body: JSON.stringify({text:text, name:name})}); }catch(e){}
     }
@@ -809,6 +817,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   function onCometCaught(catchPos){
     if (easterEggShown) return false;
     cometCatches += 1;
+    metrikaGoal('comet_caught');
     if (cometCatches >= EASTER_EGG_CATCHES){
       easterEggShown = true;
       showSecretStar(catchPos);
@@ -830,6 +839,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     `;
     document.body.appendChild(star);
     requestAnimationFrame(() => star.classList.add('secret-star--visible'));
+    metrikaGoal('egg2_seen');
 
     let done = false;
     function finish(){
@@ -844,7 +854,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     }
     /* само гаснет через 5.2с, или раньше — по первому касанию */
     const timer = setTimeout(finish, 5200);
-    const onTap = function(){ finish(); };
+    const onTap = function(){ metrikaGoal('egg2_open'); finish(); };
     document.addEventListener('pointerdown', onTap);
   }
 
@@ -864,7 +874,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     el.className = 'magic-night';
     el.textContent = 'Сейчас — тот самый момент. Загадай \u2728';
     document.body.appendChild(el);
-    setTimeout(function(){ el.classList.add('magic-night--visible'); }, 2000);
+    setTimeout(function(){ el.classList.add('magic-night--visible'); metrikaGoal('plaque_shown'); }, 2000);
   })();
 
 /* комета теперь над звёздами: тап по ней ловим до звёзд и прочего */
@@ -1185,9 +1195,9 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
 <noscript><div><img src="https://mc.yandex.ru/watch/115659374" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
 <!--
-  Это небо зажгла Маша.
-  Если ты это читаешь — значит, тебе интересна магия не только на экране.
-  Зажги что-нибудь и ты ✨
+  Это небо зажгла та, кто хотела, чтобы оно было звёздным.
+  Если ты это читаешь, значит, тебе интересна магия не только на экране.
+  Зажги что-нибудь и ты! М. ✨
 -->
 </body>
 </html>
