@@ -166,6 +166,52 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
  @media (prefers-reduced-motion: reduce){
  *{transition:none !important; animation:none !important;}
  }
+
+  /* ===== Пасхалка: особая звезда ===== */
+  .secret-star{
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:18px;
+    opacity:0; pointer-events:none; transition:opacity 1.5s ease; z-index:1000;
+  }
+  .secret-star--visible{opacity:1;}
+  .secret-star__glow{
+    font-size:64px; color:#f5d98b; line-height:1;
+    text-shadow:0 0 30px rgba(245,217,139,.8);
+    animation:secretPulse 3s ease-in-out infinite;
+  }
+  .secret-star__message{
+    max-width:320px; text-align:center;
+    font-size:17px; line-height:1.5; color:#f0e6d2;
+    text-shadow:0 1px 8px rgba(4,8,20,.95);
+  }
+  @keyframes secretPulse{0%,100%{transform:scale(1);} 50%{transform:scale(1.08);}}
+  @media (prefers-reduced-motion: reduce){
+    .secret-star__glow{animation:none;}
+  }
+
+  /* ===== Пасхалка: магическая ночь ===== */
+  .magic-night{
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%) translateY(8px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(20, 26, 48, .72);
+    border: 1px solid rgba(245, 199, 106, .45);
+    color: #ffe9b8;
+    font-size: 15px;
+    letter-spacing: .02em;
+    text-align: center;
+    max-width: min(92vw, 420px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.4s ease, transform 1.4s ease;
+    box-shadow: 0 0 24px rgba(245, 199, 106, .18);
+    z-index: 900;
+  }
+  .magic-night--show{ opacity: 1; transform: translateX(-50%) translateY(0); }
+
 </style>
 </head>
 <body>
@@ -252,6 +298,10 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
   addEventListener('resize', resize); resize();
 
   /* комета: параметрический полёт по мягкой дуге */
+    /* ===== Пасхалка: магическая ночь ===== */
+  var _nd = new Date();
+  var magicNight = (_nd.getMonth() === 11 && _nd.getDate() === 31) ||
+                   (_nd.getMonth() === 0 && _nd.getDate() === 1);
   var comet = {t:-0.15, slow:false};
   function cometPos(tt){
     var t = (tt === undefined) ? comet.t : tt;
@@ -715,6 +765,34 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     offerShare();
   });
 
+  /* ===== Пасхалка: особая звезда ===== */
+  const EASTER_EGG_CATCHES = 3;
+  let cometCatches = 0;
+  let easterEggShown = false;
+
+  function onCometCaught(){
+    if (easterEggShown) return;
+    cometCatches += 1;
+    if (cometCatches >= EASTER_EGG_CATCHES){
+      easterEggShown = true;
+      showSecretStar();
+    }
+  }
+
+  function showSecretStar(){
+    const star = document.createElement('div');
+    star.className = 'secret-star';
+    star.innerHTML = `
+      <div class="secret-star__glow">★</div>
+      <div class="secret-star__message">
+        Эту звезду загадала та, кто зажгла это небо.<br>
+        Пусть твой год сбудется ✨
+      </div>
+    `;
+    document.body.appendChild(star);
+    requestAnimationFrame(() => star.classList.add('secret-star--visible'));
+  }
+
   /* клики по небу: комета или подсказка */
   var downAt = null;
   canvas.addEventListener('pointerdown', function(e){ downAt = {x:e.clientX, y:e.clientY}; });
@@ -723,6 +801,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     var q = toField(e.clientX, e.clientY);
     var p = cometPos();
     if (cometVisible() && Math.hypot(q.x - p.x, q.y - p.y) < 70/view.s){
+      onCometCaught();
       openForm(p.x, p.y);
     } else if (!panel.classList.contains('open')){
       document.querySelectorAll('.tip.show').forEach(function(t){ t.classList.remove('show'); });
@@ -804,7 +883,7 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     if (!reduced){
       var dt = Math.min(0.05, (ts - (comet.last || ts)) / 1000);
       comet.last = ts;
-      comet.t += dt / (comet.slow ? 24 : 13);
+      comet.t += dt / (comet.slow ? 24 : (magicNight ? 8 : 13));
       if (comet.t > 1.25){ comet.t = -0.35; comet.slow = false; }
     } else {
       comet.t = 0.55;
@@ -856,6 +935,14 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
+    /* ===== Пасхалка: магическая ночь — сообщение ===== */
+  if (magicNight){
+    var magicMsg = document.createElement('div');
+    magicMsg.className = 'magic-night';
+    magicMsg.textContent = 'Сейчас — тот самый момент. Загадай \u2728';
+    document.body.appendChild(magicMsg);
+    setTimeout(function(){ magicMsg.classList.add('magic-night--show'); }, 2600);
+  }
   window.__cometa = {openForm: openForm, cometPos: cometPos, cometVisible: cometVisible};
 })();
 </script>
@@ -968,5 +1055,10 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/115659374" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
+<!--
+  Это небо зажгла Маша.
+  Если ты это читаешь — значит, тебе интересна магия не только на экране.
+  Зажги что-нибудь и ты ✨
+-->
 </body>
 </html>
