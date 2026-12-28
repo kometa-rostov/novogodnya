@@ -858,13 +858,13 @@ body.form-open #musicBtn, body.form-open #shareIcon, body.form-open #sharePill{o
     document.addEventListener('pointerdown', onTap);
   }
 
-  /* ===== Магическая ночь: 31 декабря и 1 января ===== */
-  /* Праздник: 31 декабря с 18:00 до 23:59 1 января — по часам гостя */
+  /* ===== Магическая ночь: 31 декабря и утро 1 января ===== */
+  /* Праздник: 31 декабря с 18:00 до 06:00 1 января — по часам гостя */
   function isMagicNight(){
     var d = new Date(); /* местное время гостя: у каждого своя полночь */
     var m = d.getMonth(), day = d.getDate(), t = d.getHours() * 60 + d.getMinutes();
-    if (m === 11 && day === 31) return t >= 18 * 60; /* 31.12 — с 18:00 */
-    if (m === 0 && day === 1) return true;           /* 1.01 — до 23:59, потом ночь уходит */
+    if (m === 11 && day === 31) return t >= 18 * 60;  /* 31.12 — с 18:00 */
+    if (m === 0 && day === 1) return t < 6 * 60;      /* 1.01 — только до 06:00, потом ночь ушла */
     return false;
   }
 
